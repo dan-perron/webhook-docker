@@ -40,6 +40,7 @@ export const appConfig = {
       retrySeconds: config.get<number>('oddsApi.clv.retrySeconds'),
       quotaFloor: config.get<number>('oddsApi.clv.quotaFloor'),
       historical: config.get<boolean>('oddsApi.clv.historical'),
+      source: config.get<'oddsapi' | 'oddspapi'>('oddsApi.clv.source'),
     },
   },
   oddsPapi: {

@@ -145,14 +145,21 @@ describe('backfill from OddsPapi', () => {
     };
   };
 
-  function tracker(opts: { historical?: boolean; papi?: boolean } = {}) {
+  function tracker(
+    opts: {
+      historical?: boolean;
+      papi?: boolean;
+      source?: 'oddsapi' | 'oddspapi';
+      now?: string;
+    } = {}
+  ) {
     return new Tracker(
       db,
       createProviders(async () => ({ events: [] })),
       {
         params: PARAMS,
         polling: { liveSeconds: 30, scheduledSeconds: 600 },
-        now: () => new Date('2026-11-22T15:00:00Z'),
+        now: () => new Date(opts.now ?? '2026-11-22T15:00:00Z'),
         clv: {
           client: new OddsApiClient(db, {
             apiKey: 'k',
@@ -167,6 +174,7 @@ describe('backfill from OddsPapi', () => {
           retrySeconds: 60,
           quotaFloor: 40,
           historical: opts.historical ?? false,
+          ...(opts.source ? { source: opts.source } : {}),
           ...(opts.papi === false
             ? {}
             : {
@@ -184,7 +192,10 @@ describe('backfill from OddsPapi', () => {
   }
 
   /** Bet 166's Mavs leg: DK, Dallas ML -190, settled, given close. */
-  function mavsLeg(close: LegClose | null): number {
+  function mavsLeg(
+    close: LegClose | null,
+    o: { status?: 'pre' | 'final'; legStatus?: 'open' | 'won' } = {}
+  ): number {
     const row = {
       id: 'espn:nba:401910025',
       sport: 'nba' as const,
@@ -192,7 +203,7 @@ describe('backfill from OddsPapi', () => {
       providerEventId: '401910025',
       startTime: START,
       ...MAVS,
-      status: 'final' as const,
+      status: o.status ?? ('final' as const),
       nextPollAt: '2030-01-01T00:00:00.000Z',
     };
     db.insert(events)
@@ -223,7 +234,7 @@ describe('backfill from OddsPapi', () => {
         eventId: row.id,
         matchStatus: 'matched',
         side: 'home',
-        status: 'won',
+        status: o.legStatus ?? 'won',
         pWinPlacement: 0.636113,
         pPushPlacement: 0,
         closeJson: close && JSON.stringify(close),
@@ -329,5 +340,81 @@ describe('backfill from OddsPapi', () => {
     expect(r.filled).toBe(0);
     expect(r.errors.join()).toContain('REQUEST_LIMIT_EXCEEDED');
     expect(close(id).source).toBe('unsupported');
+  });
+  describe('closes from OddsPapi once final (source oddspapi)', () => {
+    it('no Odds API call: one fixtures lookup, the historical odds, the close', async () => {
+      const id = mavsLeg(null);
+      const r = await tracker({ source: 'oddspapi' }).papiCloses();
+      expect(r.errors).toEqual([]);
+      expect(calls.some((u) => u.startsWith('http://odds'))).toBe(false);
+      expect(calls.map((u) => new URL(u).pathname)).toEqual([
+        '/fixtures',
+        '/historical-odds',
+      ]);
+      const c = close(id);
+      expect(c).toMatchObject({ source: 'exact', via: 'oddspapi' });
+      expect(c.fair).toBeCloseTo(0.638287, 5);
+    });
+
+    it('a stored fixture link skips the lookup: 0 metered requests', async () => {
+      const first = mavsLeg(null);
+      await tracker({ source: 'oddspapi' }).papiCloses();
+      db.update(legs).set({ closeJson: null }).where(eq(legs.id, first)).run();
+      calls = [];
+      await tracker({ source: 'oddspapi' }).papiCloses();
+      expect(calls.map((u) => new URL(u).pathname)).toEqual([
+        '/historical-odds',
+      ]);
+      expect(close(first).via).toBe('oddspapi');
+    });
+
+    it('waits while the game is not final, with no calls', async () => {
+      const id = mavsLeg(null, { status: 'pre', legStatus: 'open' });
+      await tracker({ source: 'oddspapi' }).papiCloses();
+      expect(calls).toEqual([]);
+      expect(
+        db.select().from(legs).where(eq(legs.id, id)).get()!.closeJson
+      ).toBeNull();
+    });
+
+    it('an error retries later; 48 h after the start the leg is missed', async () => {
+      const id = mavsLeg(null);
+      papiError = 'REQUEST_LIMIT_EXCEEDED';
+      const t = tracker({ source: 'oddspapi' });
+      const r = await t.papiCloses();
+      expect(r.errors.join()).toContain('REQUEST_LIMIT_EXCEEDED');
+      expect(
+        db.select().from(legs).where(eq(legs.id, id)).get()!.closeJson
+      ).toBeNull();
+      calls = [];
+      await t.papiCloses(); // inside the retry wait
+      expect(calls).toEqual([]);
+      await tracker({
+        source: 'oddspapi',
+        now: '2026-11-24T02:00:00Z',
+      }).papiCloses();
+      expect(close(id).source).toBe('missed');
+    });
+
+    it('legs on games older than 4 days are left to the backfill CLI', async () => {
+      const id = mavsLeg(null);
+      await tracker({
+        source: 'oddspapi',
+        now: '2026-11-27T00:00:00Z',
+      }).papiCloses();
+      expect(calls).toEqual([]);
+      expect(
+        db.select().from(legs).where(eq(legs.id, id)).get()!.closeJson
+      ).toBeNull();
+    });
+
+    it('tick takes no Odds API snapshot in this mode', async () => {
+      mavsLeg(null, { status: 'pre', legStatus: 'open' });
+      await tracker({
+        source: 'oddspapi',
+        now: '2026-11-22T00:57:00Z',
+      }).tick();
+      expect(calls.some((u) => u.startsWith('http://odds'))).toBe(false);
+    });
   });
 });
