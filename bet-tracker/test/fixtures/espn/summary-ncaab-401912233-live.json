@@ -1,0 +1,240 @@
+{
+ "header": {
+  "id": "401912233",
+  "competitions": [
+   {
+    "id": "401912233",
+    "date": "2026-12-02T16:00Z",
+    "status": {
+     "displayClock": "19:08",
+     "period": 1,
+     "type": {
+      "id": "2",
+      "name": "STATUS_IN_PROGRESS",
+      "state": "in",
+      "completed": false,
+      "description": "In Progress",
+      "detail": "19:08 - 1st Half",
+      "shortDetail": "19:08 - 1st",
+      "statusPrimary": "19:08",
+      "statusSecondary": "1st"
+     },
+     "displayPeriod": "1st"
+    },
+    "competitors": [
+     {
+      "id": "349",
+      "homeAway": "home",
+      "score": "3",
+      "team": {
+       "id": "349",
+       "location": "Army",
+       "name": "Black Knights",
+       "abbreviation": "ARMY",
+       "displayName": "Army Black Knights"
+      }
+     },
+     {
+      "id": "2378",
+      "homeAway": "away",
+      "score": "0",
+      "team": {
+       "id": "2378",
+       "location": "UMBC",
+       "name": "Retrievers",
+       "abbreviation": "UMBC",
+       "displayName": "UMBC Retrievers"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "plays": [
+  {
+   "id": "401912233122360798",
+   "sequenceNumber": "122360798",
+   "type": {
+    "id": "615",
+    "text": "Jumpball"
+   },
+   "text": "Start game",
+   "awayScore": 0,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "20:00"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "wallclock": "2026-12-02T16:03:23Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Jump Ball"
+  },
+  {
+   "id": "401912233122360799",
+   "sequenceNumber": "122360799",
+   "type": {
+    "id": "615",
+    "text": "Jumpball"
+   },
+   "text": "Jump Ball won by Army",
+   "awayScore": 0,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:59"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "349"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5176034"
+     }
+    }
+   ],
+   "wallclock": "2026-12-02T16:03:24Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Jump Ball"
+  },
+  {
+   "id": "401912233122360800",
+   "sequenceNumber": "122360800",
+   "type": {
+    "id": "615",
+    "text": "Jumpball"
+   },
+   "text": "Jump Ball lost by UMBC",
+   "awayScore": 0,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:59"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "2378"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5313189"
+     }
+    }
+   ],
+   "wallclock": "2026-12-02T16:03:24Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Jump Ball"
+  },
+  {
+   "id": "401912233122360833",
+   "sequenceNumber": "122360833",
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "text": "Dillon Watt makes 24-foot three point jumper (Ryan Curry assists)",
+   "awayScore": 0,
+   "homeScore": 3,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:30"
+   },
+   "scoringPlay": true,
+   "scoreValue": 3,
+   "team": {
+    "id": "349"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5314457"
+     }
+    },
+    {
+     "athlete": {
+      "id": "5176030"
+     }
+    }
+   ],
+   "wallclock": "2026-12-02T16:03:53Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 4,
+    "y": 12
+   },
+   "pointsAttempted": 3,
+   "shortDescription": "+3 Points"
+  },
+  {
+   "id": "401912233122360846",
+   "sequenceNumber": "122360846",
+   "type": {
+    "id": "598",
+    "text": "Lost Ball Turnover"
+   },
+   "text": "Flash Burton traveling turnover",
+   "awayScore": 0,
+   "homeScore": 3,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:09"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "2378"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5242911"
+     }
+    }
+   ],
+   "wallclock": "2026-12-02T16:04:15Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 38,
+    "y": 18
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Turnover"
+  }
+ ]
+}

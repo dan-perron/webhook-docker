@@ -161,6 +161,28 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
   (`prop_unverified`) for `settle_bet` (legId settles one leg; manual legs
   survive recompute). No joint model covers a prop, so a same-game parlay
   with an open prop is `book_implied`.
+- First field goal type (`market: 'first_fg_type'`, DK "Quick Hits"; NBA
+  and NCAAB; `src/models/firstFg.ts`): selection `made2` | `made3` with
+  `selectionTeam` the team, no line. Pregame P(first make is a 3) =
+  r p3 / (r p3 + (1 - r) p2) from the team's season totals (ESPN
+  `/teams/{id}/statistics`; the id from the game summary header), each rate
+  blended with the D-I average (0.41, 0.34, 0.52) at weight games / 5 under
+  5 games. Fetched by `Tracker.refreshTeamShooting` for legs still without a
+  placement, once per team per Chicago day (meta
+  `team_shooting:<sport>:<team>`); no stats = the entered price de-vigged at
+  7% (prior source `entered_price`, else `team_stats`; placement.detail says
+  which). Live: `firstFieldGoals` (from `parsePlayerStats`, fetched with the
+  prop box scores) = each team's first play with `scoringPlay` and
+  `scoreValue` 2 or 3; misses carry a scoreValue too and a missed free throw
+  is still typed "MadeFreeThrow", so never go by the type. That play settles
+  the leg mid-game; before it, P stays at placement. A final with none stays
+  open for `settle_bet`. `isOwnModelMarket` (props and this): no game lines,
+  prior, anchors or joint (a same-game parlay is `book_implied`); no closing
+  line (`closeMarket` null: `unsupported`).
+- Fees (`bets.fee_cents`, `feeCents` on add_bet/update_bet, e.g. 50 for the
+  Illinois wager tax): `cashCostCents` = cash stake + fee, so ev and every
+  P&L include it; `cashStake` and all `staked` totals don't; a push/void
+  refunds the stake only.
 - Series markets (`series_winner`, `series_spread` in games; MLB/NBA/NHL/
   WNBA; `src/models/series.ts`, `src/gamestate/espnSeries.ts`): legs link to
   a `series` row via `legs.series_id` (eventId stays null). ESPN has no

@@ -123,6 +123,9 @@ export const bets = sqliteTable('bets', {
   statedPayoutCents: integer('stated_payout_cents'),
   // Placed with a sportsbook bonus bet: no cash cost, stake not returned.
   bonusBet: integer('bonus_bet', { mode: 'boolean' }).notNull().default(false),
+  // Per-wager fee (e.g. the Illinois wager tax), cents: a cash cost counted
+  // in EV and P&L but not in the stake; not refunded on a push/void.
+  feeCents: integer('fee_cents'),
   // Free text, e.g. "Touchdown Tally token used". Token payout is independent.
   tokenInfo: text('token_info'),
   notes: text('notes'),
@@ -165,7 +168,8 @@ export const legs = sqliteTable(
     matchCandidatesJson: text('match_candidates_json'),
     market: text('market', { enum: MARKETS }).notNull(),
     // Player props (market player_prop): prop type and player as entered;
-    // selectionTeam holds the player's team.
+    // selectionTeam holds the player's team. First field goal type: kind
+    // made2 | made3, selectionTeam the team.
     propType: text('prop_type', { enum: PROP_TYPES }),
     playerName: text('player_name'),
     selectionKind: text('selection_kind', { enum: SELECTION_KINDS }).notNull(),

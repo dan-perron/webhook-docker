@@ -17,17 +17,30 @@ export interface PayoutBet {
    * returned on a win, so the payout is profit only (DK's "To Pay").
    */
   bonusBet?: boolean;
+  /**
+   * Per-wager fee (e.g. the Illinois wager tax): cash, not stake; not
+   * returned on a win, push or void.
+   */
+  feeCents?: number | null;
 }
 
-/** Cash out of pocket: the stake, or nothing for a bonus bet. */
-export const cashCostCents = (bet: PayoutBet) =>
+/** Cash staked: the stake, or nothing for a bonus bet. Fees excluded. */
+export const cashStakeCents = (bet: PayoutBet) =>
   bet.bonusBet ? 0 : bet.stakeCents;
+
+/** The bet's per-wager fee (0 when none). */
+export const feeCents = (bet: PayoutBet) => bet.feeCents ?? 0;
+
+/** Cash out of pocket: the cash stake plus any fee (what EV is net of). */
+export const cashCostCents = (bet: PayoutBet) =>
+  cashStakeCents(bet) + feeCents(bet);
 
 /**
  * Cash back when the whole bet pushes or voids: the stake, or nothing for a
  * bonus bet (the book may return the bonus bet itself, which isn't cash).
+ * The fee is not returned.
  */
-export const refundCents = cashCostCents;
+export const refundCents = cashStakeCents;
 
 export interface PayoutLeg {
   priceAmerican: number;

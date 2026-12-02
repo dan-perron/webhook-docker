@@ -9,7 +9,13 @@ import {
   type LegRow,
   type SeriesRow,
 } from '../db/schema.js';
-import { cashCostCents, refundCents, winPayout } from '../domain/payout.js';
+import {
+  cashCostCents,
+  cashStakeCents,
+  feeCents,
+  refundCents,
+  winPayout,
+} from '../domain/payout.js';
 import {
   BET_ORIGINS,
   UNTAGGED,
@@ -59,6 +65,8 @@ export function selectionLabel(l: LegRow): string {
     const ou = l.selectionKind === 'over' ? 'Over' : 'Under';
     return `${l.playerName} ${ou} ${l.line} ${spec.label}`;
   }
+  if (l.market === 'first_fg_type')
+    return `${l.selectionTeam} first field goal: made ${l.selectionKind === 'made3' ? '3' : '2'}`;
   if (l.market === 'series_winner') return `${l.selectionTeam} to win series`;
   if (l.market === 'series_spread')
     return `${l.selectionTeam} ${signed(l.line!)} games (series)`;
@@ -220,6 +228,13 @@ export interface LegView {
     stat?: { name: string; value: number };
     note?: string;
   };
+  /** First field goal type: the team's first made field goal, once made. */
+  firstFieldGoal?: {
+    points: number;
+    period: number | null;
+    clock: string | null;
+    play: string;
+  };
   side: Side | null;
   line: number | null;
   priceAmerican: number;
@@ -352,6 +367,15 @@ function legView(
           ...(typeof inputs?.note === 'string' ? { note: inputs.note } : {}),
         }
       : undefined;
+  const firstFieldGoal =
+    l.market === 'first_fg_type' && typeof inputs?.firstFgPoints === 'number'
+      ? {
+          points: inputs.firstFgPoints,
+          period: typeof inputs.period === 'number' ? inputs.period : null,
+          clock: typeof inputs.clock === 'string' ? inputs.clock : null,
+          play: typeof inputs.play === 'string' ? inputs.play : '',
+        }
+      : undefined;
   const close = parseClose(l);
   const clv = legClv(l);
   const move = legPriceMove(l);
@@ -364,6 +388,7 @@ function legView(
     market: l.market,
     selection: selectionLabel(l),
     ...(prop ? { prop } : {}),
+    ...(firstFieldGoal ? { firstFieldGoal } : {}),
     side: l.side,
     line: l.line,
     priceAmerican: l.priceAmerican,
@@ -454,8 +479,13 @@ export interface BetView {
   label: string;
   /** Face stake (dollars); for a bonus bet, the bonus bet's face value. */
   stake: number;
-  /** Cash out of pocket: the stake, or 0 for a bonus bet. */
+  /** Cash staked: the stake, or 0 for a bonus bet (fees excluded). */
   cashStake: number;
+  /**
+   * Per-wager fee in cents (e.g. Illinois wager tax), when set: counted in
+   * ev and P&L, not in any stake total, and not refunded.
+   */
+  feeCents?: number;
   /** Placed with a sportsbook bonus bet (stake not cash, not returned). */
   bonusBet: boolean;
   /** A bonus bet that pushed/voided: the book may have returned the bonus bet. */
@@ -599,7 +629,8 @@ export function betView(
         ? selectionLabel(legs[0]!)
         : `${legs.length}-leg parlay`,
     stake: dollars(bet.stakeCents),
-    cashStake: dollars(cashCostCents(bet)),
+    cashStake: dollars(cashStakeCents(bet)),
+    ...(feeCents(bet) ? { feeCents: feeCents(bet) } : {}),
     bonusBet: bet.bonusBet,
     ...(bet.bonusBet && (bet.status === 'push' || bet.status === 'void')
       ? { bonusBetMayBeReturned: true }

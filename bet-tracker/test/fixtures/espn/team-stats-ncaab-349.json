@@ -1,0 +1,108 @@
+{
+ "status": "success",
+ "team": {
+  "id": "349",
+  "abbreviation": "ARMY",
+  "location": "Army",
+  "name": "Black Knights",
+  "displayName": "Army Black Knights"
+ },
+ "results": {
+  "stats": {
+   "name": "Season",
+   "categories": [
+    {
+     "name": "general",
+     "stats": [
+      {
+       "name": "gamesPlayed",
+       "displayName": "Games Played",
+       "shortDisplayName": "GP",
+       "description": "Games Played",
+       "abbreviation": "GP",
+       "value": 9.0,
+       "displayValue": "9"
+      }
+     ]
+    },
+    {
+     "name": "offensive",
+     "stats": [
+      {
+       "name": "twoPointFieldGoalPct",
+       "displayName": "2-Point Field Goal Percentage",
+       "shortDisplayName": "2P%",
+       "description": "The percentage of 2-points fields goals made by a team or player.",
+       "abbreviation": "2P%",
+       "value": 54.03508543968201,
+       "displayValue": "54.0"
+      },
+      {
+       "name": "twoPointFieldGoalsMade",
+       "displayName": "2-Point Field Goals Made",
+       "shortDisplayName": "2PM",
+       "description": "The number of 2-point field goals made for a team or player.",
+       "abbreviation": "2PM",
+       "value": 154.0,
+       "displayValue": "154.0"
+      },
+      {
+       "name": "twoPointFieldGoalsAttempted",
+       "displayName": "2-Point Field Goals Attempted",
+       "shortDisplayName": "2PA",
+       "description": "The number of 2-point field goals attempted for a team or player.",
+       "abbreviation": "2PA",
+       "value": 285.0,
+       "displayValue": "285.0"
+      },
+      {
+       "name": "fieldGoalsMade",
+       "displayName": "Field Goals Made",
+       "shortDisplayName": "FGM",
+       "description": "The number of times a 2pt field goal was made.",
+       "abbreviation": "FGM",
+       "value": 235.0,
+       "displayValue": "235"
+      },
+      {
+       "name": "fieldGoalsAttempted",
+       "displayName": "Field Goals Attempted",
+       "shortDisplayName": "FGA",
+       "description": "The number of times a 2pt field goal was attempted.",
+       "abbreviation": "FGA",
+       "value": 529.0,
+       "displayValue": "529"
+      },
+      {
+       "name": "threePointFieldGoalsMade",
+       "displayName": "3-Point Field Goals Made",
+       "shortDisplayName": "3PM",
+       "description": "The number of times a 3pt field goal was made.",
+       "abbreviation": "3PM",
+       "value": 81.0,
+       "displayValue": "81"
+      },
+      {
+       "name": "threePointFieldGoalsAttempted",
+       "displayName": "3-Point Field Goals Attempted",
+       "shortDisplayName": "3PA",
+       "description": "The number of times a 3pt field goal was attempted.",
+       "abbreviation": "3PA",
+       "value": 244.0,
+       "displayValue": "244"
+      },
+      {
+       "name": "threePointFieldGoalPct",
+       "displayName": "3-Point Field Goal Percentage",
+       "shortDisplayName": "3P%",
+       "description": "The ratio of 3pt field goals made to 3pt field goals attempted: 3PM / 3PA.",
+       "abbreviation": "3P%",
+       "value": 33.196720480918884,
+       "displayValue": "33.2"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

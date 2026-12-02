@@ -11,7 +11,9 @@ import {
   type GameStateProvider,
   type PlayerStatKey,
   type PlayerStatLine,
+  type FirstFieldGoal,
   type PlayerStats,
+  type TeamShooting,
   type PregameLines,
   type ProviderEvent,
   type TeamListing,
@@ -652,6 +654,11 @@ export interface EspnSummaryStats {
   header?: {
     competitions?: {
       status?: { type?: { completed?: boolean; state?: string } };
+      /** Team ids to names (basketball plays name only the team id). */
+      competitors?: {
+        homeAway?: string;
+        team?: { id?: string; displayName?: string };
+      }[];
     }[];
   };
   boxscore?: {
@@ -683,11 +690,51 @@ export interface EspnSummaryStats {
     period?: { number?: number };
     clock?: { displayValue?: string };
   }[];
-  /** MLB play-by-play: hit types credit the batter. */
+  /**
+   * Play-by-play. MLB: hit types credit the batter. Basketball: a made shot
+   * has scoringPlay and scoreValue 1-3 (misses carry scoreValue too, and a
+   * missed free throw is still typed "MadeFreeThrow").
+   */
   plays?: {
-    type?: { type?: string };
+    type?: { type?: string; text?: string };
     participants?: { athlete?: { id?: string }; type?: string }[];
+    scoringPlay?: boolean;
+    scoreValue?: number;
+    team?: { id?: string };
+    text?: string;
+    period?: { number?: number };
+    clock?: { displayValue?: string };
   }[];
+}
+
+/**
+ * Each team's first made field goal, in game order: the first play for that
+ * team with scoringPlay set and scoreValue 2 or 3 (free throws are 1).
+ * Plays name the team by id; the header maps ids to names.
+ */
+export function firstFieldGoals(summary: EspnSummaryStats): FirstFieldGoal[] {
+  const names = new Map<string, string>();
+  for (const c of summary.header?.competitions?.[0]?.competitors ?? [])
+    if (c.team?.id && c.team.displayName)
+      names.set(c.team.id, c.team.displayName);
+  const out: FirstFieldGoal[] = [];
+  const seen = new Set<string>();
+  for (const p of summary.plays ?? []) {
+    if (!p.scoringPlay || (p.scoreValue !== 2 && p.scoreValue !== 3)) continue;
+    const id = p.team?.id;
+    const team = id ? names.get(id) : undefined;
+    if (!id || !team || seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      team,
+      points: p.scoreValue,
+      period: p.period?.number ?? null,
+      clock: p.clock?.displayValue ?? null,
+      text: p.text ?? '',
+    });
+    if (seen.size === names.size) break;
+  }
+  return out;
 }
 
 const STAT_KEYS = new Set<string>(PLAYER_STAT_KEYS);
@@ -765,9 +812,11 @@ export function parsePlayerStats(
   summary: EspnSummaryStats,
   fetchedAt: string
 ): PlayerStats | null {
-  if (!summary.boxscore?.players?.length) return null;
   if (summary.header?.competitions?.[0]?.status?.type?.state === 'pre')
     return null;
+  // Small-school games can have plays but no player box score.
+  const firstFgs = firstFieldGoals(summary);
+  if (!summary.boxscore?.players?.length && !firstFgs.length) return null;
   const byName = new Map<string, PlayerStatLine>();
   for (const t of summary.boxscore?.players ?? []) {
     const team = t.team?.displayName ?? '';
@@ -819,7 +868,50 @@ export function parsePlayerStats(
     final: !!summary.header?.competitions?.[0]?.status?.type?.completed,
     players,
     touchdowns,
+    ...(firstFgs.length ? { firstFieldGoals: firstFgs } : {}),
     fetchedAt,
+  };
+}
+
+/** The parts of ESPN's team statistics response shooting reads. */
+export interface EspnTeamStatistics {
+  team?: { id?: string; displayName?: string };
+  results?: {
+    stats?: {
+      categories?: { stats?: { name?: string; value?: number }[] }[];
+    };
+  };
+}
+
+/**
+ * Season shooting totals from a team's statistics; null without games or
+ * field goal attempts (e.g. before its first game).
+ */
+export function parseTeamShooting(
+  body: EspnTeamStatistics,
+  teamId: string
+): TeamShooting | null {
+  const v = new Map<string, number>();
+  for (const c of body.results?.stats?.categories ?? [])
+    for (const st of c.stats ?? [])
+      if (st.name && Number.isFinite(st.value)) v.set(st.name, st.value!);
+  const games = v.get('gamesPlayed') ?? 0;
+  const fga = v.get('fieldGoalsAttempted') ?? 0;
+  const threePa = v.get('threePointFieldGoalsAttempted');
+  const threePm = v.get('threePointFieldGoalsMade');
+  const twoPa = v.get('twoPointFieldGoalsAttempted');
+  const twoPm = v.get('twoPointFieldGoalsMade');
+  if (!games || !fga || threePa == null || threePm == null) return null;
+  return {
+    teamId: body.team?.id ?? teamId,
+    team: body.team?.displayName ?? teamId,
+    games,
+    fga,
+    threePa,
+    threePm,
+    // Older responses may lack the 2-point split: FG minus threes.
+    twoPa: twoPa ?? fga - threePa,
+    twoPm: twoPm ?? (v.get('fieldGoalsMade') ?? 0) - threePm,
   };
 }
 
@@ -919,6 +1011,34 @@ export class EspnProvider implements GameStateProvider {
       `${BASE}/${path}/summary?event=${competitionId}`
     )) as EspnSummaryStats;
     return parsePlayerStats(summary, new Date().toISOString());
+  }
+
+  /** A game's two teams (ESPN ids and names), from its summary header. */
+  async gameTeams(
+    sport: Sport,
+    league: string | null,
+    competitionId: string
+  ): Promise<{ id: string; name: string; abbr: string | null }[]> {
+    const summary = await this.fetchSummary(sport, league, competitionId);
+    return (summary.header?.competitions?.[0]?.competitors ?? [])
+      .filter((c) => c.team?.id)
+      .map((c) => ({
+        id: c.team!.id,
+        name: competitor(c).name,
+        abbr: c.team?.abbreviation ?? null,
+      }));
+  }
+
+  /** A team's season shooting totals (team statistics); null if none. */
+  async fetchTeamShooting(
+    sport: Sport,
+    teamId: string
+  ): Promise<TeamShooting | null> {
+    if (sport === 'soccer') return null;
+    const body = (await this.fetcher(
+      `${BASE}/${PATHS[sport].path}/teams/${teamId}/statistics`
+    )) as EspnTeamStatistics;
+    return parseTeamShooting(body, teamId);
   }
 
   private url(sport: Sport, league: string, date: string): string {

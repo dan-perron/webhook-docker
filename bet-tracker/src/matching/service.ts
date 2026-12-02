@@ -1,7 +1,12 @@
 import { and, eq, inArray, ne } from 'drizzle-orm';
 import type { Db, DbOrTx } from '../db/client.js';
 import { events, legs, series, type LegRow } from '../db/schema.js';
-import { isSeriesMarket, type Side, type Sport } from '../domain/types.js';
+import {
+  isSeriesMarket,
+  resolvesSide,
+  type Side,
+  type Sport,
+} from '../domain/types.js';
 import type { SeriesListing } from '../gamestate/espnSeries.js';
 import type { Providers } from '../gamestate/registry.js';
 import type { ProviderEvent } from '../gamestate/types.js';
@@ -146,7 +151,7 @@ export function selectionSide(
   teams: { home: Team; away: Team } | null,
   sides?: [Side, Side]
 ): Side | null {
-  if (leg.selectionKind !== 'team' && leg.market !== 'player_prop') return null;
+  if (!resolvesSide(leg)) return null;
   if (!leg.selectionTeam) return null;
   const byName = teams
     ? sideOfTeam(leg.selectionTeam, teams.home, teams.away)

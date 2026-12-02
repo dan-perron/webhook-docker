@@ -1,0 +1,1 @@
+ALTER TABLE `bets` ADD `fee_cents` integer;

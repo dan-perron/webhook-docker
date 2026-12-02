@@ -264,12 +264,43 @@ export interface TouchdownPlay {
   clock: string | null;
 }
 
-/** A game's player box score and touchdowns (for player props). */
+/** A team's season shooting totals (ESPN team statistics). */
+export interface TeamShooting {
+  /** Provider team id. */
+  teamId: string;
+  team: string;
+  games: number;
+  fga: number;
+  threePa: number;
+  threePm: number;
+  twoPa: number;
+  twoPm: number;
+}
+
+/**
+ * A team's first made field goal (2 or 3 points; free throws don't count),
+ * from the basketball play-by-play.
+ */
+export interface FirstFieldGoal {
+  /** The team's name as the summary gives it (displayName). */
+  team: string;
+  points: 2 | 3;
+  period: number | null;
+  clock: string | null;
+  text: string;
+}
+
+/**
+ * A game's player box score and touchdowns (for player props), and each
+ * team's first made field goal (basketball, first field goal type).
+ */
 export interface PlayerStats {
   /** The provider marked the game complete when this was fetched. */
   final: boolean;
   players: PlayerStatLine[];
   touchdowns: TouchdownPlay[];
+  /** Basketball: each team's first made field goal so far, in game order. */
+  firstFieldGoals?: FirstFieldGoal[];
   fetchedAt: string;
 }
 
