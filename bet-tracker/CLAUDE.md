@@ -192,13 +192,24 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
   with face in `bonusBetsUsed` (portfolio and per origin).
 - Closing line value (`src/tracker/clv.ts`, `Tracker.closingSnapshots`):
   `legs.close_json` is the market at close; `clv`, `priceClv`, `atClose` and
-  the portfolio numbers are derived on read. One snapshot per sport per window
+  the portfolio numbers are derived on read. Source: `CLV_SOURCE` (default
+  `oddspapi`, needs `ODDSPAPI_KEY`; without it, `oddsapi` is used).
+  `oddspapi` (`Tracker.papiCloses`, run beside the tick, not in it): no Odds
+  API calls; once a game is final its close is read from OddsPapi's free
+  historical odds as of 5 min before the start, one game per pass. The
+  fixture comes from the stored link (0 metered requests), else one fixtures
+  lookup that links every game of that sport within 12 h (at most once per
+  sport-day every 6 h). No priced close yet retries after `retrySeconds` x
+  30; 48 h after the start it is `missed`; legs on games older than 96 h
+  are left to the backfill CLI. `via: 'oddspapi'`. `oddsapi` (below): one
+  snapshot per sport per window
   (legs starting within 15 min of the earliest) 5 min before its earliest
   start, requesting only the markets its open legs need; a failure retries
   once after 60 s, then `missed`. Same consensus as check_odds. A close
   stores `fair` (consensus P(win | no push) at the line), `book` (the bet's
   own book's price on its line, vig in; `bookKeyFor` maps book names to Odds
-  API keys, null for Circa/Kalshi) and `via` (`snapshot` | `historical`).
+  API keys, null for Circa/Kalshi) and `via` (`snapshot` | `historical` |
+  `oddspapi`).
   Sources: `exact`; `interpolated` (off the closing line, margin sports only,
   from the model fitted to the closing lines); `unsupported` (props, series,
   same-game legs, anything the API lacks; no call made when known up front);
@@ -214,8 +225,9 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
   Backfill settled legs (null or `missed`) from historical odds:
   `node built/tracker/clvBackfillCli.js [--dry-run] [--max-cost N]`; on a plan
   without them (401/403) nothing is written and the count is reported.
-- OddsPapi (`src/odds/oddsPapi.ts`, `ODDSPAPI_KEY`): a second historical
-  source for that backfill, free on settled fixtures (free plan 250
+- OddsPapi (`src/odds/oddsPapi.ts`, `ODDSPAPI_KEY`): the default source of
+  closes (above) and a second historical source for the backfill, free on
+  settled fixtures (free plan 250
   requests/month; only the fixtures lookup counts, 1 per window). Fixture by
   tournament (NBA 132, WNBA 486, NFL 31, MLB 109, NHL 234) or, for college,
   sport + an NCAA (men's) tournament slug; names matched either way round.

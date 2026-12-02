@@ -79,6 +79,11 @@ const config = {
       // Historical odds (paid Odds API plans, 10x a live call) for games that
       // started before their snapshot; off = those legs are missed.
       historical: process.env.CLV_HISTORICAL === 'true',
+      // 'oddspapi' (default; needs ODDSPAPI_KEY): no Odds API calls for
+      // closes; each game's close comes from OddsPapi's free historical odds
+      // once it is final (a fixtures lookup, 1 OddsPapi request, only when
+      // the game has no stored link). 'oddsapi': the pregame snapshot above.
+      source: process.env.CLV_SOURCE || 'oddspapi',
     },
   },
   // OddsPapi (oddspapi.io): historical odds for backfilling closes, free on

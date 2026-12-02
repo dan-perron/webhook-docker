@@ -89,7 +89,12 @@ import {
 } from '../models/series.js';
 import type { ModelSelection } from '../models/types.js';
 import { devigSingle } from '../odds/math.js';
-import type { OddsPapiClient } from '../odds/oddsPapi.js';
+import {
+  SPORTS as PAPI_SPORTS,
+  toOddsEvent,
+  type OddsPapiClient,
+} from '../odds/oddsPapi.js';
+import { linkFixture, storedFixture } from '../odds/provider.js';
 
 export interface TrackerOptions {
   params: ModelParams;
@@ -123,8 +128,15 @@ export interface TrackerOptions {
      * that started before its snapshot. Off = those legs are `missed`.
      */
     historical?: boolean;
-    /** OddsPapi: free historical odds for settled games (backfill only). */
+    /** OddsPapi: free historical odds for settled games. */
     papi?: OddsPapiClient;
+    /**
+     * Where closes come from. 'oddspapi' (with `papi` configured): no
+     * pregame Odds API snapshot; each game's close is read from OddsPapi's
+     * free historical odds once it is final (`papiCloses`). 'oddsapi': one
+     * Odds API snapshot per sport window just before the start.
+     */
+    source?: 'oddsapi' | 'oddspapi';
   };
 }
 
@@ -280,6 +292,10 @@ export class Tracker extends EventEmitter {
   private running = false;
   /** Failed closing snapshots by window: tries so far and when last tried. */
   private readonly clvTries = new Map<string, { count: number; at: number }>();
+  /** The running OddsPapi close pass, if any (it outlives a tick). */
+  private papiTask: Promise<void> | null = null;
+  /** Sport-days whose OddsPapi fixtures were looked up, and when. */
+  private readonly papiLookedUp = new Map<string, number>();
   /** The month the quota floor was last logged, so it logs once. */
   private clvFloorLogged: string | null = null;
 
@@ -597,6 +613,19 @@ export class Tracker extends EventEmitter {
   private async closingSnapshots(result: TickResult) {
     const clv = this.opts.clv;
     if (!clv?.enabled) return;
+    if (clv.source === 'oddspapi' && clv.papi?.configured) {
+      // Historical calls are spaced 5 s apart: run beside the tick, not in it.
+      this.papiTask ??= this.papiCloses()
+        .then((r) => {
+          for (const e of r.errors) console.warn(`tracker: ${e}`);
+          if (r.changedBets.length) this.emit('change', r);
+        })
+        .catch((e) => console.warn(`tracker: clv oddspapi: ${String(e)}`))
+        .finally(() => {
+          this.papiTask = null;
+        });
+      return;
+    }
     const rows = this.db
       .select({ leg: legs, bet: bets })
       .from(legs)
@@ -705,6 +734,151 @@ export class Tracker extends EventEmitter {
         missed();
       }
     }
+  }
+
+  /**
+   * Closes from OddsPapi's historical odds (free on settled fixtures) as of
+   * `leadMinutes` before the start, read after the game is final: no Odds
+   * API requests. One game per pass. Its fixture comes from the stored link,
+   * else one fixtures lookup (1 OddsPapi request) that links every game of
+   * that sport within 12 hours, at most once per sport-day every 6 hours. A
+   * game with no priced close yet is retried after `retrySeconds` x 30 and
+   * is `missed` 48 hours after its start. Legs on games that started before
+   * that are left to the backfill CLI.
+   */
+  async papiCloses(): Promise<TickResult> {
+    const result: TickResult = {
+      polled: [],
+      evaluatedEvents: [],
+      changedBets: [],
+      errors: [],
+    };
+    const clv = this.opts.clv;
+    const papi = clv?.papi;
+    if (!clv || !papi?.configured) return result;
+    const now = this.now();
+    const at = iso(now);
+    const giveUpMs = 48 * 3600_000;
+    const retryMs = clv.retrySeconds * 30_000;
+    const rows = this.db
+      .select({ leg: legs, bet: bets })
+      .from(legs)
+      .innerJoin(bets, eq(bets.id, legs.betId))
+      .where(isNull(legs.closeJson))
+      .all();
+    if (!rows.length) return result;
+    const { stamps, candidates } = this.closeCandidates(rows, now);
+    this.writeCloses(stamps, result);
+
+    const byEvent = new Map<string, CloseCandidate<CloseItem>[]>();
+    for (const c of candidates) {
+      const age = now.getTime() - c.start;
+      if (age > giveUpMs * 2) continue; // before this pass existed: backfill
+      const list = byEvent.get(c.item.e.id) ?? [];
+      list.push(c);
+      byEvent.set(c.item.e.id, list);
+    }
+    const missed = (cs: CloseCandidate<CloseItem>[]) =>
+      this.writeCloses(
+        cs.map(({ item }) => ({
+          leg: item.leg,
+          close: unavailableClose('missed', at),
+        })),
+        result
+      );
+    const due = [...byEvent.values()]
+      .filter((cs) => {
+        const c = cs[0]!;
+        const age = now.getTime() - c.start;
+        if (age > giveUpMs) {
+          missed(cs);
+          this.clvTries.delete(`papi|${c.item.e.id}`);
+          return false;
+        }
+        if (c.item.e.status !== 'final') return false;
+        const tried = this.clvTries.get(`papi|${c.item.e.id}`);
+        return !tried || now.getTime() >= tried.at + retryMs;
+      })
+      .sort((a, b) => a[0]!.start - b[0]!.start);
+    const cs = due[0];
+    if (!cs) return result;
+    const { key, start, item } = cs[0]!;
+    const e = item.e;
+    const tryId = `papi|${e.id}`;
+    const failed = (msg: string) => {
+      const tried = this.clvTries.get(tryId);
+      this.clvTries.set(tryId, {
+        count: (tried?.count ?? 0) + 1,
+        at: now.getTime(),
+      });
+      result.errors.push(`clv oddspapi ${e.awayName} @ ${e.homeName}: ${msg}`);
+    };
+    if (!papi.covers(key)) {
+      this.writeCloses(
+        cs.map((c) => ({
+          leg: c.item.leg,
+          close: unavailableClose('unsupported', at),
+        })),
+        result
+      );
+      return result;
+    }
+    try {
+      let link = storedFixture(this.db, e.id);
+      const day = `${key}|${new Date(start).toISOString().slice(0, 10)}`;
+      const looked = this.papiLookedUp.get(day);
+      if (!link && (looked == null || now.getTime() - looked > 6 * 3600_000)) {
+        this.papiLookedUp.set(day, now.getTime());
+        const list = await papi.fixtures(
+          key,
+          start - 12 * 3600_000,
+          start + 12 * 3600_000
+        );
+        for (const f of list) linkFixture(this.db, key, f);
+        link = storedFixture(this.db, e.id);
+      }
+      if (!link) {
+        failed('no OddsPapi fixture');
+        return result;
+      }
+      const asOf = start - clv.leadMinutes * 60_000;
+      const [p1, p2] = link.homeIsFirst
+        ? [e.homeName, e.awayName]
+        : [e.awayName, e.homeName];
+      const hist = await papi.historical(link.fixtureId);
+      const markets = [...new Set(cs.map((c) => c.market))];
+      const odds = toOddsEvent(
+        {
+          fixtureId: link.fixtureId,
+          participant1Name: p1,
+          participant2Name: p2,
+          startTime: e.startTime,
+          statusId: 2,
+        },
+        link.homeIsFirst,
+        hist,
+        PAPI_SPORTS[key]!.sportId,
+        markets,
+        asOf
+      );
+      const { closes } = this.resolveCloses(
+        cs.map((c) => c.item),
+        [odds],
+        new Date(asOf).toISOString(),
+        asOf,
+        'oddspapi',
+        result
+      );
+      if (!closes.some((c) => c.close.p != null)) {
+        failed('no prices before the start yet');
+        return result;
+      }
+      this.clvTries.delete(tryId);
+      this.writeCloses(closes, result);
+    } catch (err) {
+      failed((err as Error).message);
+    }
+    return result;
   }
 
   /**
