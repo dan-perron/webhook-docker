@@ -5,6 +5,7 @@ import {
   type BetInput,
 } from '../domain/betInput.js';
 import {
+  resolvesSide,
   UNTAGGED,
   type BetOrigin,
   type BetStatus,
@@ -52,6 +53,7 @@ export function createBet(db: DbOrTx, input: BetInput): BetWithLegs {
         statedPayoutCents:
           parsed.statedPayout != null ? toCents(parsed.statedPayout) : null,
         bonusBet: parsed.bonusBet,
+        feeCents: parsed.feeCents ?? null,
         tokenInfo: parsed.tokenInfo ?? null,
         notes: parsed.notes ?? null,
         origin: parsed.origin ?? null,
@@ -159,6 +161,8 @@ export interface BetUpdate {
   boostedPrice?: number | null;
   statedPayout?: number | null;
   bonusBet?: boolean;
+  /** Per-wager fee in cents; null clears. */
+  feeCents?: number | null;
   tokenInfo?: string | null;
   notes?: string | null;
   /** recommended | own; null = untagged. */
@@ -189,6 +193,7 @@ export function updateBet(
     set.statedPayoutCents =
       u.statedPayout == null ? null : toCents(u.statedPayout);
   if (u.bonusBet !== undefined) set.bonusBet = u.bonusBet;
+  if (u.feeCents !== undefined) set.feeCents = u.feeCents;
   if (u.tokenInfo !== undefined) set.tokenInfo = u.tokenInfo;
   if (u.notes !== undefined) set.notes = u.notes;
   if (u.origin !== undefined) set.origin = u.origin;
@@ -222,8 +227,8 @@ export function updateBet(
 
 /**
  * Record a result by hand (overrides what the legs say). A single bet's open
- * player prop leg takes the same result (props may have no box score to
- * settle from), so recomputes keep it.
+ * player prop or first field goal type leg takes the same result (they may
+ * have no box score or plays to settle from), so recomputes keep it.
  */
 export function settleBet(
   db: DbOrTx,
@@ -247,7 +252,12 @@ export function settleBet(
       const prop = tx
         .select()
         .from(legs)
-        .where(and(eq(legs.betId, id), eq(legs.market, 'player_prop')))
+        .where(
+          and(
+            eq(legs.betId, id),
+            inArray(legs.market, ['player_prop', 'first_fg_type'])
+          )
+        )
         .get();
       if (prop?.status === 'open') settleLegRow(tx, prop, result, now);
     }
@@ -410,7 +420,10 @@ export function updateLeg(db: DbOrTx, legId: number, u: LegUpdate): LegRow {
   const matched = matchedTeams(db, leg);
   const byName =
     matched && newTeam ? sideOfTeam(newTeam, matched.home, matched.away) : null;
-  if (parsed.selection.kind !== 'team' && !isProp) side = null;
+  if (
+    !resolvesSide({ market: leg.market, selectionKind: parsed.selection.kind })
+  )
+    side = null;
   else if (byName) side = byName;
   else if (!isProp && newTeam !== leg.selectionTeam) {
     if (leg.side) side = leg.side === 'home' ? 'away' : 'home';

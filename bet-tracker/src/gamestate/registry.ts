@@ -1,5 +1,5 @@
 import type { Sport } from '../domain/types.js';
-import { matchEvent } from '../matching/match.js';
+import { matchEvent, normalizeName } from '../matching/match.js';
 import { localDate } from '../util/date.js';
 import { appConfig } from '../config.js';
 import { NflWatchGuide } from './nflWatch.js';
@@ -11,6 +11,7 @@ import type {
   GameStateProvider,
   PlayerStats,
   PregameLines,
+  TeamShooting,
 } from './types.js';
 
 /** The event fields needed to look up its lines. */
@@ -41,6 +42,12 @@ export interface Providers {
    * and date (once per event). Null when ESPN has no box score yet.
    */
   playerStats(event: LinesTarget): Promise<PlayerStats | null>;
+  /**
+   * A team's season shooting (first field goal type), by its name in the
+   * event: its ESPN id from the game summary, then its team statistics.
+   * Null when ESPN has no such team or no stats.
+   */
+  teamShooting(event: LinesTarget, team: string): Promise<TeamShooting | null>;
   /** Playoff series (series markets), from ESPN team schedules. */
   series: EspnSeriesProvider;
 }
@@ -86,6 +93,18 @@ export function createProviders(fetcher?: Fetcher): Providers {
     async playerStats(event) {
       const e = await espnEvent(event);
       return e ? espn.fetchPlayerStats(event.sport, e.league, e.id) : null;
+    },
+    async teamShooting(event, team) {
+      const e = await espnEvent(event);
+      if (!e) return null;
+      const teams = await espn.gameTeams(event.sport, e.league, e.id);
+      const key = normalizeName(team);
+      const t = teams.find(
+        (x) =>
+          normalizeName(x.name) === key ||
+          (x.abbr != null && normalizeName(x.abbr) === key)
+      );
+      return t ? espn.fetchTeamShooting(event.sport, t.id) : null;
     },
     async pregameLines(event) {
       if (event.sport === 'mma') return null; // ESPN publishes no fight odds

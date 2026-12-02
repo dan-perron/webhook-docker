@@ -4,6 +4,7 @@ import {
   BET_ORIGINS,
   BET_SPORTS,
   BOOST_KINDS,
+  FIRST_FG_SPORTS,
   isSeriesMarket,
   MARKETS,
   PROP_TYPES,
@@ -87,6 +88,18 @@ export const legInputSchema = z
       return;
     }
     if (leg.prop) issue('prop is only for market player_prop');
+    const fgKind = kind === 'made2' || kind === 'made3';
+    if (leg.market === 'first_fg_type') {
+      if (!(FIRST_FG_SPORTS as readonly string[]).includes(leg.sport))
+        issue(`first_fg_type: ${FIRST_FG_SPORTS.join(', ')} only`);
+      if (!fgKind) issue('first_fg_type selections: made2, made3');
+      if (!team) issue('first_fg_type needs selection.team');
+      else if (!leg.participants.includes(team))
+        issue(`selection.team "${team}" is not one of participants`);
+      if (leg.line != null) issue('first_fg_type takes no line');
+      return;
+    }
+    if (fgKind) issue('made2/made3 selections are for first_fg_type only');
     if (isSeriesMarket(leg.market)) {
       if (!(SERIES_SPORTS as readonly string[]).includes(leg.sport))
         issue(`series markets: ${SERIES_SPORTS.join(', ')} only`);
@@ -158,6 +171,11 @@ export const betInputSchema = z
     statedPayout: dollars.optional(),
     /** Placed with a sportsbook bonus bet (stake not cash, not returned). */
     bonusBet: z.boolean().default(false),
+    /**
+     * A per-wager fee in cents (e.g. the 50-cent Illinois wager tax DK and
+     * FanDuel pass through): a cash cost in value/EV and P&L, not stake.
+     */
+    feeCents: z.number().int().nonnegative().optional(),
     tokenInfo: z.string().min(1).optional(),
     notes: z.string().min(1).optional(),
     /** recommended = Claude recommended it as +EV; own = Dan's one-off. */

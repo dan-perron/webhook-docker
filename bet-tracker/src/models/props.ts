@@ -223,7 +223,7 @@ export function playerKey(name: string): string {
  * The box score's team name and the event's can differ in small ways (MLB
  * events come from the Stats API, box scores from ESPN).
  */
-const sameTeam = (a: string, b: string) =>
+export const sameTeam = (a: string, b: string) =>
   normalizeName(a) === normalizeName(b) || nameScore(a, [b]) >= 0.85;
 
 /** A player's box score lines (several categories can name him). */

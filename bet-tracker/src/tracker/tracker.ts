@@ -1,10 +1,22 @@
 import { EventEmitter } from 'node:events';
-import { and, desc, eq, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { Db, Tx } from '../db/client.js';
 import {
   bets,
   events,
   legs,
+  meta,
   predictionSnapshots,
   series,
   watches,
@@ -14,6 +26,11 @@ import {
   type SeriesRow,
 } from '../db/schema.js';
 import { betSettledAt, eventFinalAt } from '../domain/settleTime.js';
+import {
+  isOwnModelMarket,
+  OWN_MODEL_MARKETS,
+  resolvesSide,
+} from '../domain/types.js';
 
 import { betStatus } from '../domain/value.js';
 import type { Providers } from '../gamestate/registry.js';
@@ -22,8 +39,10 @@ import type {
   PlayerStats,
   PregameLines,
   SeriesState,
+  TeamShooting,
 } from '../gamestate/types.js';
 import { matchLegs } from '../matching/service.js';
+import { localDate } from '../util/date.js';
 import {
   bookKeyFor,
   closeFromOdds,
@@ -62,6 +81,7 @@ import {
   evaluateEvent,
   jointOutcomes,
 } from '../models/evaluate.js';
+import { evaluateFirstFg, firstFgPregame } from '../models/firstFg.js';
 import { ensureFit } from '../models/fit.js';
 import {
   marketFor,
@@ -76,6 +96,7 @@ import {
   evaluateProp,
   PROP_SPECS,
   propPregame,
+  sameTeam,
   type PropParams,
 } from '../models/props.js';
 import {
@@ -236,6 +257,17 @@ export function preState(e: EventRow): GameState {
 }
 
 const isProp = (l: LegRow) => l.market === 'player_prop';
+const isFirstFg = (l: LegRow) => l.market === 'first_fg_type';
+/** Props and first field goal type: no game model, lines or joint. */
+const ownModel = (l: LegRow) => isOwnModelMarket(l.market);
+
+/** The event's name for the leg's team (by its resolved side). */
+const teamOf = (e: EventRow, l: LegRow) =>
+  l.side === 'home' ? e.homeName : l.side === 'away' ? e.awayName : null;
+
+/** Meta key of a team's cached season shooting (first field goal type). */
+const shootingKey = (sport: string, team: string) =>
+  `team_shooting:${sport}:${team}`;
 
 /** A player prop's pregame P(win): its entered price de-vigged. */
 function propPlacement(l: LegRow, params: PropParams) {
@@ -296,6 +328,8 @@ export class Tracker extends EventEmitter {
   private papiTask: Promise<void> | null = null;
   /** Sport-days whose OddsPapi fixtures were looked up, and when. */
   private readonly papiLookedUp = new Map<string, number>();
+  /** Team shooting keys this process tried to fetch (success or not). */
+  private readonly shootingTried = new Set<string>();
   /** The month the quota floor was last logged, so it logs once. */
   private clvFloorLogged: string | null = null;
 
@@ -329,6 +363,7 @@ export class Tracker extends EventEmitter {
       await this.closingSnapshots(result);
       await this.pollStates(due, result);
       const withStats = await this.refreshPlayerStats(result);
+      await this.refreshTeamShooting(result);
       const polledSeries = await this.pollSeries(result);
       for (const id of new Set([
         ...result.polled.filter((id) => !polledSeries.includes(id)),
@@ -413,7 +448,7 @@ export class Tracker extends EventEmitter {
     return [...byId.values()];
   }
 
-  /** An open game-market leg (props don't use game lines). */
+  /** An open game-market leg (props and first FG don't use game lines). */
   private hasOpenLeg(eventId: string): boolean {
     return !!this.db
       .select({ id: legs.id })
@@ -422,16 +457,17 @@ export class Tracker extends EventEmitter {
         and(
           eq(legs.eventId, eventId),
           eq(legs.status, 'open'),
-          ne(legs.market, 'player_prop')
+          notInArray(legs.market, [...OWN_MODEL_MARKETS])
         )
       )
       .get();
   }
 
   /**
-   * Box scores for started events with an open player prop leg: with each
-   * live poll, then after the final until the provider marks the box score
-   * complete (gives up a day after the start). Returns the events fetched.
+   * Box scores and plays for started events with an open player prop or
+   * first field goal type leg: with each live poll, then after the final
+   * until the provider marks the box score complete (gives up a day after
+   * the start). Returns the events fetched.
    */
   private async refreshPlayerStats(result: TickResult): Promise<string[]> {
     const rows = this.db
@@ -441,7 +477,7 @@ export class Tracker extends EventEmitter {
       .where(
         and(
           eq(legs.status, 'open'),
-          eq(legs.market, 'player_prop'),
+          inArray(legs.market, [...OWN_MODEL_MARKETS]),
           ne(events.status, 'pre')
         )
       )
@@ -486,6 +522,90 @@ export class Tracker extends EventEmitter {
       if (stats) fetched.push(e.id);
     }
     return fetched;
+  }
+
+  /**
+   * Season shooting for the teams of open first field goal type legs still
+   * without a placement value: one team statistics call per team per day
+   * (America/Chicago), cached in meta. A failed fetch is not cached; that
+   * leg's placement falls back to its entered price.
+   */
+  private async refreshTeamShooting(result: TickResult) {
+    const rows = this.db
+      .select({ leg: legs, e: events })
+      .from(legs)
+      .innerJoin(events, eq(events.id, legs.eventId))
+      .where(
+        and(
+          eq(legs.status, 'open'),
+          eq(legs.market, 'first_fg_type'),
+          isNull(legs.pWinPlacement)
+        )
+      )
+      .all();
+    const today = localDate(iso(this.now()));
+    const done = new Set<string>();
+    for (const { leg, e } of rows) {
+      const team = teamOf(e, leg);
+      if (!team) continue;
+      const key = shootingKey(e.sport, team);
+      if (done.has(key)) continue;
+      done.add(key);
+      const cached = this.cachedShooting(e.sport, team);
+      if (cached?.day === today) continue;
+      this.shootingTried.add(key);
+      try {
+        const shooting = await this.providers.teamShooting(e, team);
+        const value = JSON.stringify({ day: today, shooting });
+        this.db
+          .insert(meta)
+          .values({ key, value })
+          .onConflictDoUpdate({
+            target: meta.key,
+            set: { value, updatedAt: iso(this.now()) },
+          })
+          .run();
+      } catch (err) {
+        result.errors.push(`team shooting ${team}: ${(err as Error).message}`);
+      }
+    }
+  }
+
+  private cachedShooting(
+    sport: string,
+    team: string
+  ): { day: string; shooting: TeamShooting | null } | null {
+    const row = this.db
+      .select()
+      .from(meta)
+      .where(eq(meta.key, shootingKey(sport, team)))
+      .get();
+    return row
+      ? (JSON.parse(row.value) as {
+          day: string;
+          shooting: TeamShooting | null;
+        })
+      : null;
+  }
+
+  /**
+   * A first field goal type leg's pregame P(win) and how it was derived.
+   * `ready` = its team's shooting is cached or a fetch was tried (else the
+   * entered price is only a stand-in and placement waits for a tick).
+   */
+  private firstFgPlacement(e: EventRow, l: LegRow) {
+    const team = teamOf(e, l);
+    const cached = team ? this.cachedShooting(e.sport, team) : null;
+    const ready =
+      !team || !!cached || this.shootingTried.has(shootingKey(e.sport, team));
+    return {
+      ...firstFgPregame(
+        l.selectionKind,
+        cached?.shooting ?? null,
+        l.priceAmerican
+      ),
+      ready,
+    };
   }
 
   /** Events with open legs that have never been evaluated (new bets, priors). */
@@ -1388,7 +1508,7 @@ export class Tracker extends EventEmitter {
     const entered: EnteredLeg[] = bet.placedLive
       ? []
       : betLegs
-          .filter((l) => !isProp(l))
+          .filter((l) => !ownModel(l))
           .map((l) => ({
             market: l.market,
             selectionKind: l.selectionKind,
@@ -1451,8 +1571,19 @@ export class Tracker extends EventEmitter {
         json: JSON.stringify({ source: prior.source, detail: prior.detail }),
       });
     }
+    // First field goal type: team shooting, else its own price de-vigged
+    // (once a fetch was tried: a bet added mid-tick waits for the next).
+    for (const l of targets.filter(isFirstFg)) {
+      const pre = this.firstFgPlacement(e, l);
+      if (!pre.ready) continue;
+      out.set(l.id, {
+        win: pre.p,
+        push: 0,
+        json: JSON.stringify({ source: pre.source, detail: pre.detail }),
+      });
+    }
     const byBet = groupBy(
-      targets.filter((l) => !isProp(l)),
+      targets.filter((l) => !ownModel(l)),
       (l) => l.betId
     );
     for (const [betId, ls] of byBet) {
@@ -1498,8 +1629,8 @@ export class Tracker extends EventEmitter {
           }),
         })
       );
-      // No joint model covers a player prop on the same game.
-      if (betLegs.length > 1 && !betLegs.some(isProp)) {
+      // No joint model covers a player prop or first FG on the same game.
+      if (betLegs.length > 1 && !betLegs.some(ownModel)) {
         const j = jointOutcomes(
           e.sport,
           preState(e),
@@ -1743,8 +1874,7 @@ export class Tracker extends EventEmitter {
       )
       .all();
     for (const l of fresh) {
-      if (!l.selectionTeam || (l.selectionKind !== 'team' && !isProp(l)))
-        continue;
+      if (!l.selectionTeam || !resolvesSide(l)) continue;
       const row = l.eventId
         ? this.db.select().from(events).where(eq(events.id, l.eventId)).get()
         : l.seriesId
@@ -1784,7 +1914,7 @@ export class Tracker extends EventEmitter {
       .all();
     const open = allLegs.filter((l) => l.status === 'open');
     if (open.length === 0) return;
-    const gameOpen = open.filter((l) => !isProp(l));
+    const gameOpen = open.filter((l) => !ownModel(l));
     const state = e.stateJson
       ? (JSON.parse(e.stateJson) as GameState)
       : preState(e);
@@ -1817,7 +1947,7 @@ export class Tracker extends EventEmitter {
         if (
           ls.length > 1 &&
           state.status !== 'final' &&
-          !betLegs.some((l) => isProp(l) && l.status === 'open')
+          !betLegs.some((l) => ownModel(l) && l.status === 'open')
         ) {
           const j = jointOutcomes(
             e.sport,
@@ -1854,6 +1984,23 @@ export class Tracker extends EventEmitter {
           p,
           this.props
         );
+        updates.push({ leg, ev, anchor: { shift: null, source: null }, prior });
+      }
+      for (const leg of open.filter(isFirstFg)) {
+        const pre = this.firstFgPlacement(e, leg);
+        // Stats not tried yet (added mid-tick): left unevaluated, so the
+        // next tick fetches them, then places and evaluates it.
+        if (!pre.ready && leg.pWinPlacement == null) continue;
+        // Before the team's first field goal: the pregame P as placed.
+        const ev = evaluateFirstFg(
+          leg.selectionKind,
+          teamOf(e, leg),
+          state,
+          stats?.firstFieldGoals,
+          leg.pWinPlacement ?? pre.p,
+          sameTeam
+        );
+        const prior = { source: pre.source, detail: pre.detail };
         updates.push({ leg, ev, anchor: { shift: null, source: null }, prior });
       }
     } catch (err) {

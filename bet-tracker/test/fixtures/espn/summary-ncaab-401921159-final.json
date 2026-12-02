@@ -1,0 +1,1204 @@
+{
+ "header": {
+  "id": "401921159",
+  "competitions": [
+   {
+    "id": "401921159",
+    "date": "2026-12-01T21:00Z",
+    "status": {
+     "type": {
+      "id": "3",
+      "name": "STATUS_FINAL",
+      "state": "post",
+      "completed": true,
+      "description": "Final",
+      "detail": "Final",
+      "shortDetail": "Final"
+     }
+    },
+    "competitors": [
+     {
+      "id": "2448",
+      "homeAway": "home",
+      "score": "90",
+      "team": {
+       "id": "2448",
+       "location": "North Carolina A&T",
+       "name": "Aggies",
+       "abbreviation": "NCAT",
+       "displayName": "North Carolina A&T Aggies"
+      }
+     },
+     {
+      "id": "50024",
+      "homeAway": "away",
+      "score": "67",
+      "team": {
+       "id": "50024",
+       "location": "Washington Adventist",
+       "name": "Shock",
+       "abbreviation": "WAU",
+       "displayName": "Washington Adventist Shock"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "plays": [
+  {
+   "id": "401921159122316053",
+   "sequenceNumber": "122316053",
+   "type": {
+    "id": "615",
+    "text": "Jumpball"
+   },
+   "text": "Start game",
+   "awayScore": 0,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "20:00"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "wallclock": "2026-12-01T21:04:19Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Jump Ball"
+  },
+  {
+   "id": "401921159122316054",
+   "sequenceNumber": "122316054",
+   "type": {
+    "id": "615",
+    "text": "Jumpball"
+   },
+   "text": "Jump Ball won by North Carolina A&T",
+   "awayScore": 0,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:58"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "2448"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5459972"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:04:21Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Jump Ball"
+  },
+  {
+   "id": "401921159122316055",
+   "sequenceNumber": "122316055",
+   "type": {
+    "id": "615",
+    "text": "Jumpball"
+   },
+   "text": "Jump Ball lost by Washington Adventist",
+   "awayScore": 0,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:58"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5264291"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:04:21Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Jump Ball"
+  },
+  {
+   "id": "401921159122316056",
+   "sequenceNumber": "122316056",
+   "type": {
+    "id": "572",
+    "text": "LayUpShot"
+   },
+   "text": "Will Felton misses layup",
+   "awayScore": 0,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:34"
+   },
+   "scoringPlay": false,
+   "scoreValue": 2,
+   "team": {
+    "id": "2448"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4693724"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:04:46Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 28,
+    "y": 1
+   },
+   "pointsAttempted": 2,
+   "shortDescription": "Missed FG"
+  },
+  {
+   "id": "401921159122316057",
+   "sequenceNumber": "122316057",
+   "type": {
+    "id": "618",
+    "text": "Block Shot"
+   },
+   "text": "Lance Porter Block.",
+   "awayScore": 0,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:34"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5316379"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:04:46Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Blocked Shot"
+  },
+  {
+   "id": "401921159122316058",
+   "sequenceNumber": "122316058",
+   "type": {
+    "id": "587",
+    "text": "Defensive Rebound"
+   },
+   "text": "Lance Porter Defensive Rebound.",
+   "awayScore": 0,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:30"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5316379"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:04:49Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Rebound"
+  },
+  {
+   "id": "401921159122316059",
+   "sequenceNumber": "122316059",
+   "type": {
+    "id": "519",
+    "text": "PersonalFoul"
+   },
+   "text": "Foul on Danny Delgardo III.",
+   "awayScore": 0,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:11"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "2448"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5322661"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:05:14Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 29,
+    "y": 77
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Foul"
+  },
+  {
+   "id": "401921159122316061",
+   "sequenceNumber": "122316061",
+   "type": {
+    "id": "540",
+    "text": "MadeFreeThrow"
+   },
+   "text": "Craig McCord Jr. misses free throw 1 of 2",
+   "awayScore": 0,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:11"
+   },
+   "scoringPlay": false,
+   "scoreValue": 1,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5188780"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:05:36Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 1,
+   "shortDescription": "Missed FT"
+  },
+  {
+   "id": "401921159122316062",
+   "sequenceNumber": "122316062",
+   "type": {
+    "id": "449",
+    "text": "Dead Ball Rebound"
+   },
+   "text": "Washington Adventist Deadball Team Rebound.",
+   "awayScore": 0,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:11"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "50024"
+   },
+   "wallclock": "2026-12-01T21:05:36Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Rebound"
+  },
+  {
+   "id": "401921159122316063",
+   "sequenceNumber": "122316063",
+   "type": {
+    "id": "540",
+    "text": "MadeFreeThrow"
+   },
+   "text": "Craig McCord Jr. makes free throw 2 of 2",
+   "awayScore": 1,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:11"
+   },
+   "scoringPlay": true,
+   "scoreValue": 1,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5188780"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:05:51Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 1,
+   "shortDescription": "+1 Point"
+  },
+  {
+   "id": "401921159122316064",
+   "sequenceNumber": "122316064",
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "text": "Ponce James misses 23-foot three point jumper",
+   "awayScore": 1,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "18:52"
+   },
+   "scoringPlay": false,
+   "scoreValue": 3,
+   "team": {
+    "id": "2448"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5243399"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:06:15Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 33,
+    "y": 22
+   },
+   "pointsAttempted": 3,
+   "shortDescription": "Missed 3PT"
+  },
+  {
+   "id": "401921159122316065",
+   "sequenceNumber": "122316065",
+   "type": {
+    "id": "586",
+    "text": "Offensive Rebound"
+   },
+   "text": "North Carolina A&T Offensive Rebound.",
+   "awayScore": 1,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "18:49"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "2448"
+   },
+   "wallclock": "2026-12-01T21:06:21Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Rebound"
+  },
+  {
+   "id": "401921159122316066",
+   "sequenceNumber": "122316066",
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "text": "Shane Lancaster misses 25-foot three point jumper",
+   "awayScore": 1,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "18:43"
+   },
+   "scoringPlay": false,
+   "scoreValue": 3,
+   "team": {
+    "id": "2448"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5107789"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:06:40Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 30,
+    "y": 25
+   },
+   "pointsAttempted": 3,
+   "shortDescription": "Missed 3PT"
+  },
+  {
+   "id": "401921159122316067",
+   "sequenceNumber": "122316067",
+   "type": {
+    "id": "587",
+    "text": "Defensive Rebound"
+   },
+   "text": "Chris Davis Defensive Rebound.",
+   "awayScore": 1,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "18:43"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5264291"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:06:42Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Rebound"
+  },
+  {
+   "id": "401921159122316068",
+   "sequenceNumber": "122316068",
+   "type": {
+    "id": "572",
+    "text": "LayUpShot"
+   },
+   "text": "Craig McCord Jr. misses driving layup",
+   "awayScore": 1,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "18:31"
+   },
+   "scoringPlay": false,
+   "scoreValue": 2,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5188780"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:06:56Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 29,
+    "y": 1
+   },
+   "pointsAttempted": 2,
+   "shortDescription": "Missed FG"
+  },
+  {
+   "id": "401921159122316069",
+   "sequenceNumber": "122316069",
+   "type": {
+    "id": "587",
+    "text": "Defensive Rebound"
+   },
+   "text": "Will Felton Defensive Rebound.",
+   "awayScore": 1,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "18:31"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "2448"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4693724"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:07:00Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Rebound"
+  },
+  {
+   "id": "401921159122316073",
+   "sequenceNumber": "122316073",
+   "type": {
+    "id": "618",
+    "text": "Block Shot"
+   },
+   "text": "Antoine Hurns Block.",
+   "awayScore": 1,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "18:31"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "2448"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5459972"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:06:56Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Blocked Shot"
+  },
+  {
+   "id": "401921159122316070",
+   "sequenceNumber": "122316070",
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "text": "Shane Lancaster misses 23-foot three point jumper",
+   "awayScore": 1,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "18:25"
+   },
+   "scoringPlay": false,
+   "scoreValue": 3,
+   "team": {
+    "id": "2448"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5107789"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:07:04Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 48,
+    "y": 1
+   },
+   "pointsAttempted": 3,
+   "shortDescription": "Missed 3PT"
+  },
+  {
+   "id": "401921159122316071",
+   "sequenceNumber": "122316071",
+   "type": {
+    "id": "587",
+    "text": "Defensive Rebound"
+   },
+   "text": "Lance Porter Defensive Rebound.",
+   "awayScore": 1,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "18:21"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5316379"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:07:06Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Rebound"
+  },
+  {
+   "id": "401921159122316072",
+   "sequenceNumber": "122316072",
+   "type": {
+    "id": "572",
+    "text": "LayUpShot"
+   },
+   "text": "Craig McCord Jr. makes driving layup",
+   "awayScore": 3,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "18:12"
+   },
+   "scoringPlay": true,
+   "scoreValue": 2,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5188780"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:07:33Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 22,
+    "y": 2
+   },
+   "pointsAttempted": 2,
+   "shortDescription": "+2 Points"
+  },
+  {
+   "id": "401921159122316074",
+   "sequenceNumber": "122316074",
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "text": "Danny Delgardo III misses 24-foot three point jumper",
+   "awayScore": 3,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "17:52"
+   },
+   "scoringPlay": false,
+   "scoreValue": 3,
+   "team": {
+    "id": "2448"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5322661"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:07:53Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 14,
+    "y": 22
+   },
+   "pointsAttempted": 3,
+   "shortDescription": "Missed 3PT"
+  },
+  {
+   "id": "401921159122316075",
+   "sequenceNumber": "122316075",
+   "type": {
+    "id": "587",
+    "text": "Defensive Rebound"
+   },
+   "text": "Maurice Brown Defensive Rebound.",
+   "awayScore": 3,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "17:50"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5471727"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:07:55Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Rebound"
+  },
+  {
+   "id": "401921159122316076",
+   "sequenceNumber": "122316076",
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "text": "Jaden French misses 13-foot pullup jump shot",
+   "awayScore": 3,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "17:48"
+   },
+   "scoringPlay": false,
+   "scoreValue": 2,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5471728"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:07:58Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 36,
+    "y": 8
+   },
+   "pointsAttempted": 2,
+   "shortDescription": "Missed FG"
+  },
+  {
+   "id": "401921159122316077",
+   "sequenceNumber": "122316077",
+   "type": {
+    "id": "587",
+    "text": "Defensive Rebound"
+   },
+   "text": "Antoine Hurns Defensive Rebound.",
+   "awayScore": 3,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "17:44"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "2448"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5459972"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:08:01Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Rebound"
+  },
+  {
+   "id": "401921159122316078",
+   "sequenceNumber": "122316078",
+   "type": {
+    "id": "598",
+    "text": "Lost Ball Turnover"
+   },
+   "text": "Antoine Hurns bad pass\nturnover",
+   "awayScore": 3,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "17:38"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "2448"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5459972"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:08:07Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 29,
+    "y": 22
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Turnover"
+  },
+  {
+   "id": "401921159122316079",
+   "sequenceNumber": "122316079",
+   "type": {
+    "id": "607",
+    "text": "Steal"
+   },
+   "text": "Lance Porter Steal.",
+   "awayScore": 3,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "17:38"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5316379"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:08:07Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Steal"
+  },
+  {
+   "id": "401921159122316080",
+   "sequenceNumber": "122316080",
+   "type": {
+    "id": "572",
+    "text": "LayUpShot"
+   },
+   "text": "Jaden French makes layup",
+   "awayScore": 5,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "17:34"
+   },
+   "scoringPlay": true,
+   "scoreValue": 2,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5471728"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:08:12Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 28,
+    "y": 1
+   },
+   "pointsAttempted": 2,
+   "shortDescription": "+2 Points"
+  },
+  {
+   "id": "401921159122316082",
+   "sequenceNumber": "122316082",
+   "type": {
+    "id": "519",
+    "text": "PersonalFoul"
+   },
+   "text": "Foul on Craig McCord Jr..",
+   "awayScore": 5,
+   "homeScore": 0,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "16:57"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5188780"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:08:51Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": 27,
+    "y": 76
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Foul"
+  },
+  {
+   "id": "401921159122316084",
+   "sequenceNumber": "122316084",
+   "type": {
+    "id": "540",
+    "text": "MadeFreeThrow"
+   },
+   "text": "Shane Lancaster makes free throw 1 of 2",
+   "awayScore": 5,
+   "homeScore": 1,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "16:57"
+   },
+   "scoringPlay": true,
+   "scoreValue": 1,
+   "team": {
+    "id": "2448"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5107789"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:09:13Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 1,
+   "shortDescription": "+1 Point"
+  },
+  {
+   "id": "401921159122316085",
+   "sequenceNumber": "122316085",
+   "type": {
+    "id": "540",
+    "text": "MadeFreeThrow"
+   },
+   "text": "Shane Lancaster makes free throw 2 of 2",
+   "awayScore": 5,
+   "homeScore": 2,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "16:57"
+   },
+   "scoringPlay": true,
+   "scoreValue": 1,
+   "team": {
+    "id": "2448"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5107789"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:09:36Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 1,
+   "shortDescription": "+1 Point"
+  },
+  {
+   "id": "401921159122316087",
+   "sequenceNumber": "122316087",
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "text": "Craig McCord Jr. makes 12-foot pullup jump shot",
+   "awayScore": 7,
+   "homeScore": 2,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "16:44"
+   },
+   "scoringPlay": true,
+   "scoreValue": 2,
+   "team": {
+    "id": "50024"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5188780"
+     }
+    }
+   ],
+   "wallclock": "2026-12-01T21:09:54Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 16,
+    "y": 9
+   },
+   "pointsAttempted": 2,
+   "shortDescription": "+2 Points"
+  }
+ ]
+}

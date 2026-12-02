@@ -1,7 +1,7 @@
 import { eq, isNotNull, or } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { bets, events, legs, series } from '../db/schema.js';
-import type { Side } from '../domain/types.js';
+import { resolvesSide, type Side } from '../domain/types.js';
 import type { GameState } from '../gamestate/types.js';
 import { isSwapped, sideOfTeam, type Team } from './orientation.js';
 
@@ -46,7 +46,7 @@ export function scanSides(db: Db, opts: { all?: boolean } = {}): SideScanRow[] {
   const out: SideScanRow[] = [];
   for (const { leg: l, bet } of rows) {
     if (!l.selectionTeam) continue;
-    if (l.selectionKind !== 'team' && l.market !== 'player_prop') continue;
+    if (!resolvesSide(l)) continue;
     let home: Team, away: Team;
     let rowSwapped = false;
     let st: GameState | null = null;

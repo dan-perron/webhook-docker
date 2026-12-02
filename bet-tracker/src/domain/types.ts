@@ -32,8 +32,17 @@ export const MARKETS = [
   'player_prop',
   'series_winner',
   'series_spread',
+  'first_fg_type',
 ] as const;
 export type Market = (typeof MARKETS)[number];
+
+/**
+ * DraftKings "Quick Hits" first field goal type: is a team's first made
+ * field goal a 2 or a 3 (selection made2 | made3, no line). Its own model
+ * (`src/models/firstFg.ts`): team shooting rates pregame, the play-by-play
+ * once the game starts. Free throws don't count.
+ */
+export const FIRST_FG_SPORTS = ['nba', 'ncaab'] as const;
 
 /**
  * Series markets: on a playoff series (legs link to a `series`, not an
@@ -44,9 +53,17 @@ export const SERIES_MARKETS = ['series_winner', 'series_spread'] as const;
 export const isSeriesMarket = (m: Market) =>
   m === 'series_winner' || m === 'series_spread';
 
+/**
+ * Markets with their own model, not the game-state models: no game lines,
+ * no joint same-game model (player props, first field goal type).
+ */
+export const OWN_MODEL_MARKETS = ['player_prop', 'first_fg_type'] as const;
+export const isOwnModelMarket = (m: Market) =>
+  m === 'player_prop' || m === 'first_fg_type';
+
 /** Game markets: priced by the game-state models (not props or series). */
 export const isGameMarket = (m: Market) =>
-  m !== 'player_prop' && !isSeriesMarket(m);
+  !isOwnModelMarket(m) && !isSeriesMarket(m);
 
 /**
  * Player prop types (market player_prop). Each has a spec in
@@ -90,7 +107,8 @@ export type OriginFilter = (typeof ORIGIN_FILTERS)[number];
  * What a leg is backing. Team/fighter picks carry the name in `selectionTeam`
  * and get resolved to a home/away `side` once the leg is matched to an event.
  * Player props: yes (e.g. anytime TD) or over/under a line; `selectionTeam`
- * is the player's team and `side` its home/away.
+ * is the player's team and `side` its home/away. First field goal type:
+ * made2 or made3, with `selectionTeam` the team.
  */
 export const SELECTION_KINDS = [
   'team',
@@ -98,8 +116,22 @@ export const SELECTION_KINDS = [
   'over',
   'under',
   'yes',
+  'made2',
+  'made3',
 ] as const;
 export type SelectionKind = (typeof SELECTION_KINDS)[number];
+
+/**
+ * Legs whose `selectionTeam` resolves to a home/away `side`: team picks,
+ * player props (the player's team) and first field goal type.
+ */
+export const resolvesSide = (l: {
+  market: Market;
+  selectionKind: SelectionKind;
+}) =>
+  l.selectionKind === 'team' ||
+  l.market === 'player_prop' ||
+  l.market === 'first_fg_type';
 
 export const SIDES = ['home', 'away'] as const;
 export type Side = (typeof SIDES)[number];
@@ -126,6 +158,8 @@ export const PRIOR_SOURCES = [
   'neutral',
   // Player props: the leg's own price, de-vigged with an assumed prop hold.
   'entered_price',
+  // First field goal type: the team's season shooting rates (ESPN).
+  'team_stats',
 ] as const;
 
 /** Where a series' per-game strength came from, in order of preference. */

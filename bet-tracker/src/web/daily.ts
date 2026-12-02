@@ -14,7 +14,9 @@ export interface DayResults {
   push: number;
   staked: number;
   returned: number;
-  /** returned - staked. */
+  /** Per-wager fees paid (not stake). */
+  fees: number;
+  /** returned - staked - fees. */
   net: number;
 }
 
@@ -59,6 +61,7 @@ export function settledByDay(
       // Sum in cents so totals match the per-bet amounts shown.
       const staked = sorted.reduce((a, b) => a + cents(b.cashStake), 0);
       const returned = sorted.reduce((a, b) => a + cents(b.now.value), 0);
+      const fees = sorted.reduce((a, b) => a + (b.feeCents ?? 0), 0);
       return {
         day,
         label: dayLabel(day, timeZone, now),
@@ -69,7 +72,8 @@ export function settledByDay(
           .length,
         staked: staked / 100,
         returned: returned / 100,
-        net: (returned - staked) / 100,
+        fees: fees / 100,
+        net: (returned - staked - fees) / 100,
       };
     });
 }

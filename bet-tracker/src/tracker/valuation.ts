@@ -1,5 +1,6 @@
 import type { BetRow, LegRow } from '../db/schema.js';
 import { THREE_WAY_HOLD } from '../models/prior.js';
+import { FIRST_FG_HOLD } from '../models/firstFg.js';
 import { propPregame } from '../models/props.js';
 import type { Outcome } from '../models/types.js';
 import { devigSingle } from '../odds/math.js';
@@ -47,7 +48,11 @@ const enteredOutcome = (l: LegRow): Outcome => ({
       ? propPregame(l.propType!, l.priceAmerican).p
       : devigSingle(
           l.priceAmerican,
-          l.market === 'moneyline3way' ? THREE_WAY_HOLD : undefined
+          l.market === 'moneyline3way'
+            ? THREE_WAY_HOLD
+            : l.market === 'first_fg_type'
+              ? FIRST_FG_HOLD
+              : undefined
         ),
   push: 0,
 });
@@ -101,7 +106,14 @@ export function valueBetRow(bet: BetRow, legRows: LegRow[]): BetValuations {
         joints(bet.jointPlacementJson, legRows)
       )
     : null;
-  const flagged = unmatched.size > 0 || propLegIds.length > 0;
+  // A first field goal type leg without team stats rests on its own price.
+  const enteredFirstFg = legRows.some(
+    (l) =>
+      l.market === 'first_fg_type' &&
+      l.status === 'open' &&
+      l.priorSource === 'entered_price'
+  );
+  const flagged = unmatched.size > 0 || propLegIds.length > 0 || enteredFirstFg;
   return {
     now: withSource(now, flagged),
     atPlacement: atPlacement && withSource(atPlacement, flagged),

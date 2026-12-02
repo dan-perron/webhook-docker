@@ -36,11 +36,14 @@ export interface PerformanceSeries {
 
 const SETTLED = new Set(['won', 'lost', 'push']);
 
-/** Profit: returned - cash stake (won: payout, push: stake back, lost: 0). */
+/**
+ * Profit: returned - cash stake - fee (won: payout, push: stake back, lost:
+ * 0; the fee is never returned).
+ */
 export function betProfit(v: BetView): number {
   const returned =
     v.status === 'won' ? v.payout : v.status === 'push' ? v.cashStake : 0;
-  return returned - v.cashStake;
+  return returned - v.cashStake - (v.feeCents ?? 0) / 100;
 }
 
 export function performanceSeries(
