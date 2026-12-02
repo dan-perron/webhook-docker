@@ -56,6 +56,7 @@ services:
       - ODDS_API_KEY=${ODDS_API_KEY:-}
       - ODDSPAPI_KEY=${ODDSPAPI_KEY:-}
       - ODDSPAPI_SHARP_BOOK=${ODDSPAPI_SHARP_BOOK:-}
+      - CLV_SOURCE=${CLV_SOURCE:-}
       - BASE_PATH=${BET_BASE_PATH:-/bets}
       - PUBLIC_ORIGIN=${BET_PUBLIC_ORIGIN:-https://djperron.com}
       - PREGAME_SNAPSHOT=${BET_PREGAME_SNAPSHOT:-true}
