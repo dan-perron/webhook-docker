@@ -353,6 +353,10 @@ describe('Tracker: first field goal type', () => {
     const v2 = betViewById(db, getBet(db, made2)!);
     expect(v2.status).toBe('lost');
     expect(v2.legs[0]!.live?.status).toBe('in');
+    // Settled when the leg was decided, not at the (unfinished) game's end:
+    // a null settledAt drops the bet from the settled tab and daily results.
+    expect(v2.settledAt).toBe(clock.toISOString());
+    expect(v2.settledAt).toBe(l2.evaluatedAt);
     expect(v2.legs[0]!.selection).toBe('Army first field goal: made 2');
     expect(v2.legs[0]!.firstFieldGoal).toEqual({
       points: 3,

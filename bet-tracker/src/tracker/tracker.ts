@@ -257,7 +257,8 @@ export function preState(e: EventRow): GameState {
 }
 
 const isProp = (l: LegRow) => l.market === 'player_prop';
-const isFirstFg = (l: LegRow) => l.market === 'first_fg_type';
+const isFirstFg = (l: { market: LegRow['market'] }) =>
+  l.market === 'first_fg_type';
 /** Props and first field goal type: no game model, lines or joint. */
 const ownModel = (l: LegRow) => isOwnModelMarket(l.market);
 
@@ -2123,7 +2124,7 @@ export class Tracker extends EventEmitter {
           tx.update(bets)
             .set({
               status,
-              settledAt: this.settledAtFor(tx, betId),
+              settledAt: this.settledAtFor(tx, betId) ?? now,
               updatedAt: now,
             })
             .where(eq(bets.id, betId))
@@ -2410,12 +2411,15 @@ export class Tracker extends EventEmitter {
 
   /**
    * When a bet settled from its legs: its games' final times (betSettledAt),
-   * never when settlement ran.
+   * never when settlement ran. A first field goal type leg is decided
+   * mid-game, so it ends when it was evaluated to its result.
    */
   private settledAtFor(tx: Db | Tx, betId: number): string | null {
     const ls = tx
       .select({
         status: legs.status,
+        market: legs.market,
+        evaluatedAt: legs.evaluatedAt,
         eventId: legs.eventId,
         seriesId: legs.seriesId,
       })
@@ -2477,6 +2481,7 @@ export class Tracker extends EventEmitter {
       ls.map((l) => ({
         status: l.status,
         finalAt:
+          (isFirstFg(l) && l.status !== 'open' && l.evaluatedAt) ||
           (l.eventId && finalAt.get(l.eventId)) ||
           (l.seriesId && seriesFinal.get(l.seriesId)) ||
           null,
