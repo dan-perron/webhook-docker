@@ -13,6 +13,7 @@ backup that looks complete. Run it by hand any time: `ops/backup-signs`.
 | `home-assistant/` | HA config incl. `.storage`, secrets, custom components; Mosquitto; ring-mqtt. Not the recorder history DB or logs | 14 days |
 | `pihole/` | `etc-pihole` settings, lists, certs, `compose.yaml`, `Corefile`. Not the query log | 14 days |
 | `arr/` | Sonarr/Radarr's own weekly backup zips (newest 8 each); SABnzbd + SMA settings | 14 days |
+| `stash/` | Stash `config.yml` and library DB (not generated media, metadata blobs or cache) | 14 days |
 | `stacks/` | Every stack under `~/docker-compose`: compose files, `.env` secrets, configs (no app data, `node_modules`, `.git`) | 30 days |
 | `system/` | Apache config, djperron's crontab | 30 days |
 

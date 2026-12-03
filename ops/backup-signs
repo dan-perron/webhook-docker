@@ -9,6 +9,7 @@
 #   pihole/          Pi-hole settings, lists, certs (not the query log)    14 days
 #   arr/             Sonarr/Radarr's own weekly backup zips (copied once each),
 #                    SABnzbd + SMA settings                                14 days
+#   stash/           Stash config.yml + library DB (not generated media)    14 days
 #   stacks/          every stack's compose files, .env secrets and config  30 days
 #                    under ~/docker-compose (no app data, node_modules, .git)
 #   system/          Apache config and djperron's crontab                  30 days
@@ -101,6 +102,13 @@ backup_pihole() {
   prune "$DEST/pihole" 'pihole-*.tar.gz' 14
 }
 
+# Stash's config.yml and library DB are root-owned; generated media, metadata
+# blobs and cache are rebuildable and left out.
+backup_stash() {
+  tar_ro "$STACKS/stash" "$DEST/stash/stash-$STAMP.tar.gz" config || return 1
+  prune "$DEST/stash" 'stash-*.tar.gz' 14
+}
+
 backup_arr() {
   local app vol latest
   for app in sonarr radarr; do
@@ -136,6 +144,8 @@ backup_stacks() {
     --exclude=home-assistant/config --exclude=pihole/etc-pihole \
     --exclude='home-assistant/mosquitto/data' --exclude='home-assistant/mosquitto/log' \
     --exclude='*.log' --exclude='test/fixtures' \
+    --exclude=stash/config --exclude=stash/generated --exclude=stash/metadata --exclude=stash/cache \
+    --exclude='*/android/app/build' --exclude='*/android/.gradle' \
     . | partial "$out" || discard "$out" || return 1
   # Count rather than grep -q: an early exit would SIGPIPE tar under pipefail.
   gzip -t "$out.partial" && [ "$(tar tzf "$out.partial" | grep -c 'webhook-docker/.env$')" -gt 0 ] || discard "$out" || return 1
@@ -163,6 +173,7 @@ run mongo backup_mongo
 run bet-tracker backup_bet_tracker
 run home-assistant backup_home_assistant
 run pihole backup_pihole
+run stash backup_stash
 run arr backup_arr
 run stacks backup_stacks
 run system backup_system

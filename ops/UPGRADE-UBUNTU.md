@@ -1,8 +1,101 @@
-# Upgrading signs: Ubuntu 20.04 → 22.04 → 24.04
+# Upgrading signs: Ubuntu 20.04 → 22.04 → 24.04 → 26.04
 
-Written 2026-10-04 from a read-only survey of `signs`; re-checked
-2026-10-11 (Phase 1 not yet done). Re-check the "Current state" facts
-before starting; anything that changed since then changes the plan.
+All three upgrades are done; signs has run 26.04.1 since 2026-12-03 (outcome
+below the 26.04 plan). The rest of this file is the original
+20.04 → 24.04 plan; its Rollback and Verify sections still apply.
+
+## Upgrading 24.04 → 26.04 (done 2026-12-03)
+
+Why: OpenSSH 9.6 on 24.04 only has the sntrup761 post-quantum key exchange;
+26.04 ships OpenSSH 10.x with ML-KEM (`mlkem768x25519-sha256`) as the
+default. `do-release-upgrade` offers 26.04.1 already (`Prompt=lts`).
+
+State on 2026-12-03: Ubuntu 24.04.5, kernel 6.8.0-151, booted today (nothing
+pending). Pro, ESM and Livepatch on. 264 GB free on `/`. Mosquitto and
+ring-mqtt are running. The apt sources are all `.sources` files: ubuntu, esm
+infra/apps, docker (`noble`), plex (`public`), yarn (`stable`). Docker
+publishes `resolute`. Nightly backup is fine again: the `stacks` part had
+failed since 2026-10-31 on root-owned stash files, fixed 2026-12-03 (stash
+gets its own `stash/` part).
+
+### Before
+1. `sudo apt update && sudo apt full-upgrade`, reboot if asked.
+2. Baseline (Phase 2, step 6) and the backups:
+   ```bash
+   ~/docker-compose/webhook-docker/ops/backup-signs    # every part "ok"
+   sudo tar czf /mnt/archive/backups/signs/system/root-extras-$(date +%F).tar.gz \
+     /etc/letsencrypt /etc/NetworkManager/system-connections \
+     /etc/systemd/system/macvlan-host.service /etc/systemd/resolved.conf \
+     /etc/netplan /etc/fstab /etc/ufw /etc/samba /etc/ssh \
+     /root/.cifscreds-thunderdome /home/djperron/.cifscreds-thunderdome
+   sudo ~/docker-compose/webhook-docker/ops/image-root   # writes root-24.04-<date>.tar.gz; must end "done"
+   ```
+   Then delete `root-20.04-2026-10-11.tar.gz` (and `root-22.04-…` once the
+   24.04 copy has tested ok): ~60 GB each.
+3. Keyboard and monitor available. DNS clients fall back to 10.1.1.11.
+
+### Upgrade
+Same as Phase 3 steps 2–3 (tmux, `ufw allow 1022/tcp`, the same answers to
+the prompts; keep your `/etc/ssh/sshd_config`). After the reboot, re-enable
+Docker's repo for `resolute`:
+```bash
+sudo sed -i 's/^Suites: noble$/Suites: resolute/; s/^Enabled: no$/Enabled: yes/' /etc/apt/sources.list.d/docker.sources
+sudo sed -i 's/^Enabled: no$/Enabled: yes/' /etc/apt/sources.list.d/plexmediaserver.sources /etc/apt/sources.list.d/yarn.sources
+sudo apt update && sudo apt full-upgrade
+```
+
+### New in 26.04 (from 25.10): check these
+- **sudo is sudo-rs** and **coreutils are the Rust rewrite (uutils)**. Run
+  `ops/backup-signs`, `ops/image-root` (with sudo), `stash/stash-task.sh new`
+  and `bet-tracker/bin/backup` by hand and check their output. If a tool
+  behaves differently, the GNU versions can be installed back
+  (`apt search coreutils-from`; `sudo` package for classic sudo).
+- **Time sync is chrony** instead of systemd-timesyncd: `chronyc tracking`.
+- **Python/Node:** the system Python is newer; fnm Node is per-user and
+  unaffected.
+- **GNOME is Wayland-only** (the desktop only; nothing here needs X11).
+- Then everything in **Verify** below.
+
+### Afterwards: quantum-safe SSH
+Install the drop-in (tested 2026-12-03 against 9.6 in an unprivileged sshd)
+with ML-KEM first:
+```
+# /etc/ssh/sshd_config.d/10-pq-hardening.conf
+KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com
+HostKey /etc/ssh/ssh_host_ed25519_key
+Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com
+MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+X11Forwarding no
+```
+`sudo sshd -t && sudo systemctl reload ssh`, keeping a session open; check
+`ssh -v signs true 2>&1 | grep 'kex: algorithm'` from the Mac shows mlkem768.
+Then swap the two `ssh-rsa` entries in `authorized_keys` (Mac,
+djperron@djperron.com) and `~/.ssh/id_rsa*` for ed25519 keys, and add
+`PubkeyAcceptedAlgorithms ssh-ed25519,sk-ssh-ed25519@openssh.com,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com`.
+
+### Outcome (2026-12-03)
+- 26.04.1, kernel 7.0, OpenSSH 10.2. All containers, DNS, sites, NAS mounts
+  and backups came back; no failed units.
+- The upgrader flags ESM-Apps packages (emacs, imagemagick, libsoup) as
+  "foreign": harmless, resolute has newer versions of each.
+- Kept local `resolved.conf` and `sshd_config` (the new defaults only differed
+  by our settings).
+- `pro refresh` was needed after the reboot, then `pro enable livepatch`.
+- yarn's apt repo fails signature checks on 26.04; the apt `yarn` was removed
+  and host yarn now comes from corepack (`corepack enable` per fnm Node).
+- sudo-rs and the uutils coreutils: `backup-signs` and `stash-task.sh` ran
+  unchanged.
+- PQ SSH drop-in installed, ed25519-only keys. OpenSSH 10 puts forwarded
+  agent sockets in `~/.ssh/agent/`, not `/tmp`.
+- sudo accepts a forwarded ssh-agent key (`libpam-ssh-agent-auth`, key in
+  root-owned `/etc/security/sudo_authorized_keys`, `env_keep SSH_AUTH_SOCK`).
+
+---
+
+# Original plan: 20.04 → 24.04 (done)
 
 ## Current state
 
