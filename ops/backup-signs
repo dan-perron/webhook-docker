@@ -181,7 +181,7 @@ backup_system() {
   tmp=$(mktemp -d)
   crontab -l > "$tmp/crontab-djperron" 2>/dev/null || true
   cp -rL /etc/apache2/sites-available /etc/apache2/sites-enabled "$tmp/" 2>/dev/null
-  cp /etc/apache2/apache2.conf "$tmp/" 2>/dev/null
+  cp /etc/apache2/apache2.conf /etc/apache2/tls-pq.conf "$tmp/" 2>/dev/null
   tar czf - -C "$tmp" . | partial "$out"
   local rc=$?
   rm -rf "$tmp"
