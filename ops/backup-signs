@@ -13,11 +13,12 @@
 #   stacks/          every stack's compose files, .env secrets and config  30 days
 #                    under ~/docker-compose (no app data, node_modules, .git)
 #   system/          Apache config and djperron's crontab                  30 days
+#   root-extras/     root-only host config: letsencrypt, ssh, sudoers, PAM,
+#                    2FA secret, fstab, netplan/NM, ufw, NAS credentials   30 days
 #
 # Each part runs on its own; the script exits non-zero if any part failed.
 # Root-owned files are archived from a read-only throwaway container, so no
-# sudo is needed. /etc/letsencrypt is root-only and not included (certbot
-# re-issues certificates).
+# sudo is needed.
 #
 # Cron (djperron): 30 3 * * * <this script> >> /tmp/backup-signs.log 2>&1
 #
@@ -153,6 +154,28 @@ backup_stacks() {
   prune "$DEST/stacks" 'stacks-*.tar.gz' 30
 }
 
+# Root-only host config: certificates, SSH/sudo/PAM/2FA setup, network, mounts.
+# Read through a read-only bind of / (djperron is in the docker group);
+# paths that don't exist are skipped.
+ROOT_EXTRAS=(
+  etc/letsencrypt etc/ssh etc/sudoers etc/sudoers.d etc/pam.d
+  etc/security/sudo_authorized_keys var/lib/google-authenticator
+  usr/share/pam-configs/google-authenticator
+  etc/fstab etc/netplan etc/NetworkManager/system-connections etc/ufw
+  etc/systemd/system/macvlan-host.service etc/systemd/resolved.conf
+  root/.cifscreds-thunderdome home/djperron/.cifscreds-thunderdome
+)
+backup_root_extras() {
+  local out="$DEST/root-extras/root-extras-$STAMP.tar.gz"
+  docker run --rm -v /:/host:ro -w /host alpine:latest sh -c \
+    'tar czf - $(for p in '"${ROOT_EXTRAS[*]}"'; do [ -e "$p" ] && echo "$p"; done)' \
+    | partial "$out" || discard "$out" || return 1
+  gzip -t "$out.partial" && [ "$(tar tzf "$out.partial" | grep -c '^var/lib/google-authenticator/.')" -gt 0 ] \
+    || discard "$out" || return 1
+  publish "$out"
+  prune "$DEST/root-extras" 'root-extras-*.tar.gz' 30
+}
+
 backup_system() {
   local out="$DEST/system/system-$STAMP.tar.gz" tmp
   tmp=$(mktemp -d)
@@ -177,6 +200,7 @@ run stash backup_stash
 run arr backup_arr
 run stacks backup_stacks
 run system backup_system
+run root-extras backup_root_extras
 
 if [ ${#FAILED[@]} -gt 0 ]; then
   log "backup finished with failures: ${FAILED[*]}"
