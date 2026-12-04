@@ -10,6 +10,7 @@
 #   arr/             Sonarr/Radarr's own weekly backup zips (copied once each),
 #                    SABnzbd + SMA settings                                14 days
 #   stash/           Stash config.yml + library DB (not generated media)    14 days
+#   flexget/         FlexGet config.yml (secrets) + seen/series DB         14 days
 #   stacks/          every stack's compose files, .env secrets and config  30 days
 #                    under ~/docker-compose (no app data, node_modules, .git)
 #   system/          Apache config and djperron's crontab                  30 days
@@ -110,6 +111,32 @@ backup_stash() {
   prune "$DEST/stash" 'stash-*.tar.gz' 14
 }
 
+# FlexGet keeps its config (RSS URL, sabnzbd key) and history DB in data/,
+# which the stacks part excludes. The DB is snapshotted with SQLite's online
+# backup API so a run of the daemon mid-copy can't tear it.
+backup_flexget() {
+  local out="$DEST/flexget/flexget-$STAMP.tar.gz" tmp rc
+  tmp=$(mktemp -d)
+  python3 -I - "$STACKS/flexget/data/db-config.sqlite" "$tmp/db-config.sqlite" <<'PY'
+import sqlite3, sys
+src = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+dst = sqlite3.connect(sys.argv[2])
+src.backup(dst)
+ok = dst.execute("pragma integrity_check").fetchone()[0]
+n = dst.execute("select count(*) from episode_releases where downloaded=1").fetchone()[0]
+sys.exit(0 if ok == "ok" and n > 0 else 1)
+PY
+  rc=$?
+  [ $rc -eq 0 ] && cp -p "$STACKS/flexget/data/config.yml" "$tmp/" \
+    && tar czf - -C "$tmp" config.yml db-config.sqlite | partial "$out"
+  rc=$?
+  rm -rf "$tmp"
+  [ $rc -eq 0 ] && gzip -t "$out.partial" || discard "$out" || return 1
+  chmod 600 "$out.partial"
+  publish "$out"
+  prune "$DEST/flexget" 'flexget-*.tar.gz' 14
+}
+
 backup_arr() {
   local app vol latest
   for app in sonarr radarr; do
@@ -197,6 +224,7 @@ run bet-tracker backup_bet_tracker
 run home-assistant backup_home_assistant
 run pihole backup_pihole
 run stash backup_stash
+run flexget backup_flexget
 run arr backup_arr
 run stacks backup_stacks
 run system backup_system
