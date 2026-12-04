@@ -15,10 +15,10 @@ backup that looks complete. Run it by hand any time: `ops/backup-signs`.
 | `arr/` | Sonarr/Radarr's own weekly backup zips (newest 8 each); SABnzbd + SMA settings | 14 days |
 | `stash/` | Stash `config.yml` and library DB (not generated media, metadata blobs or cache) | 14 days |
 | `stacks/` | Every stack under `~/docker-compose`: compose files, `.env` secrets, configs (no app data, `node_modules`, `.git`) | 30 days |
+| `root-extras/` | Root-only host config: `/etc/letsencrypt`, `/etc/ssh`, sudoers, PAM + the 2FA secret (`/var/lib/google-authenticator`), sudo agent keys, fstab, netplan/NetworkManager, ufw, macvlan-host, resolved.conf, NAS credentials | 30 days |
 | `system/` | Apache config, djperron's crontab | 30 days |
 
-Not covered: `/etc/letsencrypt` (root-only; re-issue with certbot), the
-`thunderdome-*` media volumes (already on the NAS), and `~/repos` projects.
+Not covered: the `thunderdome-*` media volumes (already on the NAS), and `~/repos` projects.
 
 ## Restore
 
