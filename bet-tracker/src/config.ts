@@ -47,6 +47,7 @@ export const appConfig = {
     apiKey: config.get<string>('oddsPapi.apiKey'),
     baseUrl: config.get<string>('oddsPapi.baseUrl'),
     books: config.get<string[]>('oddsPapi.books'),
+    checkOddsBooks: config.get<string[]>('oddsPapi.checkOddsBooks'),
     sharpBook: config.get<string>('oddsPapi.sharpBook'),
   },
   polling: {

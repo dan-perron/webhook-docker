@@ -28,3 +28,18 @@ tests never call the real API):
   spread/total ids above with the recorded table's handicaps, the made-up
   prop market, plus three that must be left out (a 1st-quarter spread, a
   points ladder, a soccer 1X2).
+
+Recorded 2026-12-08 ~14:07Z, NFL (`tournamentIds=31`), trimmed:
+
+- `nfl-odds-by-tournaments-pinnacle.json`, `-caesars.json`:
+  `/v4/odds-by-tournaments` for `bookmaker=pinnacle` and `caesars`. Kept
+  three of the 14/15 fixtures (Patriots-Vikings, Ravens-Buccaneers, and
+  Seahawks-Giants, which only Caesars listed); per fixture the moneyline (141)
+  and the main-line (`mainLine: true`) spread and total, plus Pinnacle's
+  Justin Jefferson receptions 6.5 (market 14420) on Patriots-Vikings. Price
+  entries are as sent.
+- `nfl-participants.json`: `/v4/participants?sportId=14`, the six teams
+  above (the API's id -> name map).
+- `nfl-markets-catalogue.json`: the kept market ids from production's stored
+  catalogue (meta `oddspapi_lookup:markets`, built by `compactMarkets` from
+  `/v4/markets` on 2026-12-06): our compact shape, not the API's.

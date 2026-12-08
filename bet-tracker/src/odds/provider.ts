@@ -9,6 +9,7 @@ import {
   ODDSPAPI_BOOKS,
   SPORTS,
   type OddsPapiClient,
+  type PapiBatchFixture,
   type PapiFixture,
   type PapiOddsFixture,
   type PapiQuota,
@@ -99,6 +100,7 @@ export interface OddsProvider {
   prepare(req: ProviderRequest): Promise<PreparedCall>;
 }
 
+/** The Odds API path's cap (its output is unchanged). */
 const MAX_EVENTS = 10;
 
 // --- The Odds API -----------------------------------------------------------
@@ -323,10 +325,10 @@ export function normalizePapi(
 }
 
 /** Keep fixtures whose teams match a free-text filter ("Rams @ Eagles"). */
-export function filterFixtures(
-  fixtures: PapiFixture[],
+export function filterFixtures<T extends PapiFixture>(
+  fixtures: T[],
   query?: string
-): PapiFixture[] {
+): T[] {
   if (!query?.trim()) return fixtures;
   const asEvents = fixtures.map((f): OddsEvent => ({
     id: f.fixtureId,
@@ -415,6 +417,8 @@ export class OddsPapiProvider implements OddsProvider {
     private readonly opts: {
       /** Added to the default books as the sharp reference. */
       sharpBook?: string;
+      /** check_odds' default books (slugs); else the client's books. */
+      checkOddsBooks?: string[];
       now?: () => number;
     } = {}
   ) {}
@@ -426,74 +430,179 @@ export class OddsPapiProvider implements OddsProvider {
   }
   defaultBooks(): string[] {
     return [
-      ...new Set([...this.client.books, this.opts.sharpBook ?? 'pinnacle']),
+      ...new Set([
+        this.opts.sharpBook ?? 'pinnacle',
+        ...(this.opts.checkOddsBooks ?? this.client.books),
+      ]),
     ];
   }
 
+  /**
+   * Two ways to price a sport, whichever spends fewer requests:
+   * - batch: one /odds-by-tournaments call per book (the whole slate; cached
+   *   60 s per sport and book) + the weekly team list when due (the batch
+   *   has team ids only);
+   * - per fixture: the fixtures list (1, cached 10 min) + one /odds call per
+   *   matched game (all books in it).
+   * Both add the weekly market catalogue when it is due.
+   * No filter is always batch. A filter is batch when that costs no more than
+   * per fixture would (2 with the list to fetch; the matches when it is
+   * cached); else the list is fetched here and the matches decide.
+   */
   async prepare(req: ProviderRequest): Promise<PreparedCall> {
     const s = SPORTS[req.sportKey];
     if (!s) throw new Error(`OddsPapi does not cover ${req.sportKey}`);
+    const books = [
+      ...new Set(
+        (req.books?.length ? req.books : this.defaultBooks()).map(papiSlug)
+      ),
+    ];
+    const due = this.lookups.lookupsDue(s.sportId);
+    const batchCost =
+      books.filter((b) => !this.client.batchCached(req.sportKey, b)).length +
+      due.markets +
+      due.participants;
+    const batch = () => this.batchCall(req, s.sportId, books, batchCost, 0);
+    if (!req.filter) return batch();
+
+    const listCached = this.client.fixturesCached(req.sportKey);
+    // Per fixture, before the list: the list + (usually) one game.
+    if (!listCached && batchCost <= 2 + due.markets) return batch();
     const before = this.client.meteredSent;
     const { fixtures, cached } = await this.client.upcomingFixtures(
       req.sportKey
     );
     const listCost = this.client.meteredSent - before;
-    const now = (this.opts.now ?? Date.now)();
-    const open = fixtures
-      .filter((f) => f.statusId === 0 || f.statusId === 1)
-      .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
-    const picked = req.filter
-      ? filterFixtures(open, req.filter)
-      : // No filter: the next day's games.
-        open.filter((f) => Date.parse(f.startTime) < now + 86400_000);
-    const chosen = picked.slice(0, MAX_EVENTS);
-    const warnings: string[] = [];
-    if (picked.length > chosen.length)
-      warnings.push(
-        `oddspapi: ${picked.length} fixtures matched; priced the first ${chosen.length}`
-      );
-    const books = (req.books?.length ? req.books : this.defaultBooks()).map(
-      papiSlug
-    );
+    const chosen = filterFixtures(openFixtures(fixtures), req.filter);
+    const perFixture = chosen.length + due.markets;
+    if (batchCost < perFixture)
+      return this.batchCall(req, s.sportId, books, batchCost, listCost);
     return {
       provider: this.name,
-      cost: listCost + chosen.length,
+      cost: listCost + perFixture,
       run: async () => {
-        const { byId, source } = await this.lookups.markets();
-        if (source === 'static' && req.markets.includes('player_prop'))
-          warnings.push(
-            'oddspapi: market catalogue unavailable, props left out'
-          );
-        const out: NormEvent[] = [];
+        const warnings: string[] = [];
         const start = this.client.meteredSent;
+        const catalog = await this.catalog(req, warnings);
+        const out: NormEvent[] = [];
         for (const f of chosen) {
           const odds = await this.client.odds(f.fixtureId, books);
-          const link = linkFixture(this.db, req.sportKey, f);
-          out.push(
-            normalizePapi({ ...f, ...odds }, byId, {
-              sportId: s.sportId,
-              league: req.sportKey,
-              homeIsFirst: link ? link.homeIsFirst : true,
-              homeAwayFrom: link ? 'espn' : 'participant1',
-              ...(link ? { eventId: link.eventId } : {}),
-              markets: req.markets,
-              ...(req.player ? { player: req.player } : {}),
-            })
-          );
+          out.push(this.normalize(req, s.sportId, { ...f, ...odds }, catalog));
         }
-        const cost = listCost + (this.client.meteredSent - start);
-        const quota = await this.client.usageNow();
         return {
           provider: this.name,
           events: out,
-          cost,
+          cost: listCost + (this.client.meteredSent - start),
           cached: cached && chosen.length === 0,
-          quota: quotaView(quota),
+          quota: quotaView(await this.client.usageNow()),
           warnings,
         };
       },
     };
   }
+
+  /** One odds-by-tournaments call per book, merged by fixture. */
+  private batchCall(
+    req: ProviderRequest,
+    sportId: number,
+    books: string[],
+    cost: number,
+    spent: number
+  ): PreparedCall {
+    return {
+      provider: this.name,
+      cost: spent + cost,
+      run: async () => {
+        const warnings: string[] = [];
+        const start = this.client.meteredSent;
+        const catalog = await this.catalog(req, warnings);
+        const byId = new Map<string, PapiBatchFixture>();
+        let allCached = true;
+        let firstError: Error | undefined;
+        let ok = 0;
+        for (const book of books) {
+          try {
+            const r = await this.client.oddsByTournaments(req.sportKey, book);
+            allCached &&= r.cached;
+            ok++;
+            for (const f of r.fixtures) {
+              const cur = byId.get(f.fixtureId);
+              if (!cur) byId.set(f.fixtureId, { ...f, bookmakerOdds: {} });
+              Object.assign(
+                byId.get(f.fixtureId)!.bookmakerOdds!,
+                f.bookmakerOdds ?? {}
+              );
+            }
+          } catch (e) {
+            firstError ??= e as Error;
+            warnings.push(`oddspapi: ${book}: ${(e as Error).message}`);
+          }
+        }
+        if (!ok && firstError) throw firstError;
+        const merged = [...byId.values()];
+        const names = await this.lookups.participants(
+          sportId,
+          merged.flatMap((f) => [f.participant1Id, f.participant2Id])
+        );
+        const name = (id: number) => names[String(id)];
+        const unnamed = merged.filter(
+          (f) => !name(f.participant1Id) || !name(f.participant2Id)
+        );
+        if (unnamed.length)
+          warnings.push(
+            `oddspapi: ${unnamed.length} fixtures have teams missing from OddsPapi's team list; left out`
+          );
+        const fixtures: PapiOddsFixture[] = merged
+          .filter((f) => name(f.participant1Id) && name(f.participant2Id))
+          .map(({ participant1Id, participant2Id, ...f }) => ({
+            ...f,
+            participant1Name: name(participant1Id)!,
+            participant2Name: name(participant2Id)!,
+          }));
+        const chosen = filterFixtures(openFixtures(fixtures), req.filter);
+        return {
+          provider: this.name,
+          events: chosen.map((f) => this.normalize(req, sportId, f, catalog)),
+          cost: spent + (this.client.meteredSent - start),
+          cached: allCached && spent === 0 && this.client.meteredSent === start,
+          quota: quotaView(await this.client.usageNow()),
+          warnings,
+        };
+      },
+    };
+  }
+
+  private async catalog(req: ProviderRequest, warnings: string[]) {
+    const { byId, source } = await this.lookups.markets();
+    if (source === 'static' && req.markets.includes('player_prop'))
+      warnings.push('oddspapi: market catalogue unavailable, props left out');
+    return byId;
+  }
+
+  private normalize(
+    req: ProviderRequest,
+    sportId: number,
+    f: PapiOddsFixture,
+    catalog: Map<string, PapiMarketDef>
+  ): NormEvent {
+    const link = linkFixture(this.db, req.sportKey, f);
+    return normalizePapi(f, catalog, {
+      sportId,
+      league: req.sportKey,
+      homeIsFirst: link ? link.homeIsFirst : true,
+      homeAwayFrom: link ? 'espn' : 'participant1',
+      ...(link ? { eventId: link.eventId } : {}),
+      markets: req.markets,
+      ...(req.player ? { player: req.player } : {}),
+    });
+  }
+}
+
+/** Not started or live, soonest first. */
+function openFixtures<T extends PapiFixture>(fixtures: T[]): T[] {
+  return fixtures
+    .filter((f) => f.statusId === 0 || f.statusId === 1)
+    .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
 }
 
 export function quotaView(q: PapiQuota) {

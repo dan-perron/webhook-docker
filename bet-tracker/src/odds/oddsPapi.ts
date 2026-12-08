@@ -21,7 +21,12 @@ const MARKETS = markets as unknown as Record<string, Record<string, MarketDef>>;
 
 /**
  * Odds API sport key -> OddsPapi sport, and the tournament (pro leagues) or
- * a tournament-slug test (college: several NCAA tournaments).
+ * a tournament-slug test (college: several NCAA tournaments) for /fixtures.
+ * `batch`: the tournaments one /odds-by-tournaments call asks for (at most
+ * 5), from /v4/tournaments on 2026-12-08: NBA 132 + NBA Cup 40401; WNBA 486
+ * + Commissioner's Cup 34992; NCAAB regular season 648, D-I championship
+ * 28370, postseason 30190; NCAAF regular season 27653, FBS post season
+ * 27625, FCS championship 27627.
  */
 export const SPORTS: Record<
   string,
@@ -30,15 +35,46 @@ export const SPORTS: Record<
     sportId: number;
     tournamentId?: number;
     slug?: (s: string) => boolean;
+    batch: number[];
   }
 > = {
-  basketball_nba: { sport: 'nba', sportId: 11, tournamentId: 132 },
-  basketball_wnba: { sport: 'wnba', sportId: 11, tournamentId: 486 },
-  basketball_ncaab: { sport: 'ncaab', sportId: 11, slug: isMensNcaa },
-  americanfootball_nfl: { sport: 'nfl', sportId: 14, tournamentId: 31 },
-  americanfootball_ncaaf: { sport: 'ncaaf', sportId: 14, slug: isMensNcaa },
-  baseball_mlb: { sport: 'mlb', sportId: 13, tournamentId: 109 },
-  icehockey_nhl: { sport: 'nhl', sportId: 15, tournamentId: 234 },
+  basketball_nba: {
+    sport: 'nba',
+    sportId: 11,
+    tournamentId: 132,
+    batch: [132, 40401],
+  },
+  basketball_wnba: {
+    sport: 'wnba',
+    sportId: 11,
+    tournamentId: 486,
+    batch: [486, 34992],
+  },
+  basketball_ncaab: {
+    sport: 'ncaab',
+    sportId: 11,
+    slug: isMensNcaa,
+    batch: [648, 28370, 30190],
+  },
+  americanfootball_nfl: {
+    sport: 'nfl',
+    sportId: 14,
+    tournamentId: 31,
+    batch: [31],
+  },
+  americanfootball_ncaaf: {
+    sport: 'ncaaf',
+    sportId: 14,
+    slug: isMensNcaa,
+    batch: [27653, 27625, 27627],
+  },
+  baseball_mlb: { sport: 'mlb', sportId: 13, tournamentId: 109, batch: [109] },
+  icehockey_nhl: {
+    sport: 'nhl',
+    sportId: 15,
+    tournamentId: 234,
+    batch: [234],
+  },
 };
 /** The OddsPapi sports we cover (basketball, baseball, football, hockey). */
 export const PAPI_SPORT_IDS = [11, 13, 14, 15];
@@ -70,7 +106,8 @@ export const BOOKS_PER_CALL = 3;
 export const SPACING_MS: Record<string, number> = {
   odds: 500,
   fixture: 500,
-  'odds-by-tournaments': 1000,
+  // Documented as 1 s per key; a margin, since a 429 still costs a request.
+  'odds-by-tournaments': 1100,
   sports: 1000,
   tournaments: 1000,
   bookmakers: 1000,
@@ -83,6 +120,9 @@ export const SPACING_MS: Record<string, number> = {
 /** Endpoints that never count against the monthly quota. */
 const UNMETERED = new Set(['account', 'historical-odds']);
 const TIMEOUT_MS = 8000;
+/** check_odds' cache of one book's slate (per sport and book). */
+export const BATCH_CACHE_MS = 60_000;
+const FIXTURE_CACHE_MS = 10 * 60_000;
 
 export interface PapiFixture {
   fixtureId: string;
@@ -127,6 +167,16 @@ export interface PapiOddsFixture extends PapiFixture {
     }
   >;
 }
+
+/**
+ * /v4/odds-by-tournaments: one book's odds for every upcoming fixture of the
+ * tournaments, in /v4/odds' bookmakerOdds shape; teams as participant ids
+ * only (names from /v4/participants).
+ */
+export type PapiBatchFixture = Omit<
+  PapiOddsFixture,
+  'participant1Name' | 'participant2Name'
+> & { participant1Id: number; participant2Id: number };
 
 export interface PapiQuota {
   used: number | null;
@@ -345,6 +395,10 @@ export class OddsPapiClient {
   /** ETag + body per historical-odds query (finished fixtures only). */
   private etags = new Map<string, { etag: string; body: unknown }>();
   private fixtureCache = new Map<string, { at: number; list: PapiFixture[] }>();
+  private batchCache = new Map<
+    string,
+    { at: number; list: PapiBatchFixture[] }
+  >();
   /** Metered requests sent by this process, ever (for per-call costs). */
   meteredSent = 0;
   private usage: PapiQuota = {
@@ -499,7 +553,7 @@ export class OddsPapiClient {
     cached: boolean;
   }> {
     const hit = this.fixtureCache.get(sportKey);
-    if (hit && this.now() - hit.at < 10 * 60_000)
+    if (hit && this.now() - hit.at < FIXTURE_CACHE_MS)
       return { fixtures: hit.list, cached: true };
     const s = SPORTS[sportKey];
     const now = this.now();
@@ -510,6 +564,42 @@ export class OddsPapiClient {
       now + days * 86400_000
     );
     this.fixtureCache.set(sportKey, { at: now, list });
+    return { fixtures: list, cached: false };
+  }
+
+  /** upcomingFixtures would answer from its cache (no request). */
+  fixturesCached(sportKey: string): boolean {
+    const hit = this.fixtureCache.get(sportKey);
+    return !!hit && this.now() - hit.at < FIXTURE_CACHE_MS;
+  }
+
+  /** oddsByTournaments would answer from its cache (no request). */
+  batchCached(sportKey: string, book: string): boolean {
+    const hit = this.batchCache.get(`${sportKey}|${book}`);
+    return !!hit && this.now() - hit.at < BATCH_CACHE_MS;
+  }
+
+  /**
+   * One book's odds for every upcoming fixture of a sport's tournaments: one
+   * /v4/odds-by-tournaments call (1 request; calls 1.1 s apart), cached 60 s
+   * per (sport, book).
+   */
+  async oddsByTournaments(
+    sportKey: string,
+    book: string
+  ): Promise<{ fixtures: PapiBatchFixture[]; cached: boolean }> {
+    const s = SPORTS[sportKey];
+    if (!s) throw new Error(`OddsPapi does not cover ${sportKey}`);
+    const key = `${sportKey}|${book}`;
+    const hit = this.batchCache.get(key);
+    if (hit && this.now() - hit.at < BATCH_CACHE_MS)
+      return { fixtures: hit.list, cached: true };
+    const body = await this.get<PapiBatchFixture[] | PapiBatchFixture>(
+      'odds-by-tournaments',
+      { tournamentIds: s.batch.join(','), bookmaker: book, language: 'en' }
+    );
+    const list = Array.isArray(body) ? body : body ? [body] : [];
+    this.batchCache.set(key, { at: this.now(), list });
     return { fixtures: list, cached: false };
   }
 
@@ -528,7 +618,8 @@ export class OddsPapiClient {
 
   /** A static lookup (sports, bookmakers, markets, tournaments): 1 request. */
   async lookup<T>(
-    endpoint: 'sports' | 'bookmakers' | 'markets' | 'tournaments',
+    endpoint:
+      'sports' | 'bookmakers' | 'markets' | 'tournaments' | 'participants',
     params: Record<string, string> = {}
   ): Promise<T> {
     return this.get<T>(endpoint, { language: 'en', ...params });
