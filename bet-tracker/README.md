@@ -317,10 +317,19 @@ every browser; revoke connector tokens by deleting rows from `oauth_tokens`.
   - Self-serve plans get Pinnacle as `pinnacle+30` (30 s delayed); set
     `ODDSPAPI_SHARP_BOOK` if the plan lists it that way. Which books, sports
     and props a key includes is in `/v4/account`.
-  - Costs here: `check_odds` with a team filter = fixtures list (1, cached 10
-    min) + 1 per game (all books in one call), so usually 2; no filter = up to
-    11 (needs `confirm`). Static lookups (markets, bookmakers, sports,
-    tournaments) are cached 24 h in the database, fetched only when needed.
+  - Costs here: `check_odds` without a filter = one
+    `/v4/odds-by-tournaments` call per book (1 request each, the sport's whole
+    upcoming slate, 1.1 s apart, cached 60 s per sport and book): the default
+    books (pinnacle, fanduel, draftkings, caesars = williamhill_us) are 4,
+    which needs `confirm`; `books: ["pinnacle","williamhill_us"]` is 2. With a
+    team filter it takes the cheaper of that and the fixtures list (1, cached
+    10 min) + 1 `/v4/odds` call per matching game (all books in one call),
+    so one game with the default books is usually 2. Player props come in
+    the same calls. The batch has team ids, not names: names come from
+    `/v4/participants` per sport. It and the market catalogue are cached a
+    week in the database (other lookups 24 h), fetched only when needed and
+    counted in the cost. The v5 API (`v5.oddspapi.io`) rejects our v4 key
+    (401 `invalid_api_key`, Dec 2026).
     `get_historical_odds` = 1 request the first time a game's fixture is
     found (then remembered), otherwise none; 5 s per 3 books.
 - **Calibration** (Settings → Calibration) gets meaningful past roughly 10 settled legs

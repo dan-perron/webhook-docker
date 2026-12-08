@@ -4,13 +4,17 @@ import { meta } from '../db/schema.js';
 import staticMarkets from './data/oddspapi-markets.json' with { type: 'json' };
 import { PAPI_SPORT_IDS, type OddsPapiClient } from './oddsPapi.js';
 
-// OddsPapi's static lookups (sports, bookmakers, markets, tournaments),
-// each fetched at most once a day (1 request each, and only when a call
-// needs it) and kept in the meta table so a restart doesn't refetch. A
-// failed refresh serves the stale copy; the market catalogue falls back to
-// the checked-in full-game table when nothing has ever been fetched.
+// OddsPapi's static lookups (sports, bookmakers, tournaments: at most once
+// a day; markets and participants: once a week, they are what check_odds
+// spends on), 1 request each and only when a call needs it, kept in the
+// meta table so a restart doesn't refetch. A failed refresh serves the stale
+// copy; the market catalogue falls back to the checked-in full-game table
+// when nothing has ever been fetched.
 
 const DAY_MS = 86400_000;
+const WEEK_MS = 7 * DAY_MS;
+/** A team list missing a team is refetched at most this often. */
+const PARTICIPANTS_RETRY_MS = 3600_000;
 const KEY = (k: string) => `oddspapi_lookup:${k}`;
 
 export type PapiMarketKind = 'h2h' | 'spreads' | 'totals' | 'player_prop';
@@ -151,13 +155,20 @@ export class PapiLookups {
     return at;
   }
 
-  /** A lookup no older than a day; a stale copy if the refresh fails. */
+  /** The lookup is missing or older than maxAgeMs (a call would refetch). */
+  private due(key: string, maxAgeMs: number): boolean {
+    const hit = this.read<unknown>(key);
+    return !hit || this.now() - Date.parse(hit.at) >= maxAgeMs;
+  }
+
+  /** A lookup no older than maxAgeMs; a stale copy if the refresh fails. */
   private async cached<T>(
     key: string,
-    load: () => Promise<T>
+    load: () => Promise<T>,
+    maxAgeMs = DAY_MS
   ): Promise<{ at: string; data: T }> {
     const hit = this.read<T>(key);
-    if (hit && this.now() - Date.parse(hit.at) < DAY_MS) return hit;
+    if (hit && this.now() - Date.parse(hit.at) < maxAgeMs) return hit;
     try {
       const data = await load();
       return { at: this.write(key, data), data };
@@ -195,6 +206,41 @@ export class PapiLookups {
     ).then((x) => x.data);
   }
 
+  /** Requests markets() and participants(sportId) would spend now (0/1). */
+  lookupsDue(sportId: number): { markets: number; participants: number } {
+    return {
+      markets: this.due('markets', WEEK_MS) ? 1 : 0,
+      participants: this.due(`participants:${sportId}`, WEEK_MS) ? 1 : 0,
+    };
+  }
+
+  /**
+   * Team names by participant id for a sport (/v4/participants: an id ->
+   * name map). Kept a week; refetched sooner (at most hourly) when `need`
+   * names an id it lacks, e.g. a team new to the list.
+   */
+  async participants(
+    sportId: number,
+    need: number[] = []
+  ): Promise<Record<string, string>> {
+    const key = `participants:${sportId}`;
+    const load = () =>
+      this.client.lookup<Record<string, string>>('participants', {
+        sportId: String(sportId),
+      });
+    let hit = await this.cached(key, load, WEEK_MS);
+    const missing = need.some((id) => !(String(id) in hit.data));
+    if (missing && this.now() - Date.parse(hit.at) >= PARTICIPANTS_RETRY_MS) {
+      try {
+        const data = await load();
+        hit = { at: this.write(key, data), data };
+      } catch {
+        // Keep the copy we have.
+      }
+    }
+    return hit.data;
+  }
+
   /**
    * Market definitions by defKey(sportId, marketId) (our four sports, see compactMarkets). Falls
    * back to the checked-in full-game table if it can't be fetched at all.
@@ -205,8 +251,11 @@ export class PapiLookups {
   }> {
     let hit: { at: string; data: PapiMarketDef[] };
     try {
-      hit = await this.cached('markets', async () =>
-        compactMarkets(await this.client.lookup<RawMarket[]>('markets'))
+      hit = await this.cached(
+        'markets',
+        async () =>
+          compactMarkets(await this.client.lookup<RawMarket[]>('markets')),
+        WEEK_MS
       );
     } catch {
       return {

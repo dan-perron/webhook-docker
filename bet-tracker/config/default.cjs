@@ -102,6 +102,10 @@ const config = {
       'espnbet',
       'fanatics',
     ],
+    // check_odds' default books (OddsPapi slugs; caesars = williamhill_us).
+    // Each book is one odds-by-tournaments request for a whole slate, so
+    // keep this short; the sharp book below is added to it.
+    checkOddsBooks: ['fanduel', 'draftkings', 'caesars'],
     // Pinnacle's slug: added to check_odds' default books as the sharp
     // reference (no-vig fair); self-serve plans may list it as pinnacle+30.
     sharpBook: process.env.ODDSPAPI_SHARP_BOOK || 'pinnacle',

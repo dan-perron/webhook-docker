@@ -58,6 +58,7 @@ export function createServices(db: Db): Services {
       lookups: papiLookups,
       provider: new OddsPapiProvider(db, papiClient, papiLookups, {
         sharpBook: appConfig.oddsPapi.sharpBook,
+        checkOddsBooks: appConfig.oddsPapi.checkOddsBooks,
       }),
     },
   };

@@ -3,7 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createBet } from '../src/db/bets.js';
 import { openDb, type Db } from '../src/db/client.js';
-import { events, legs } from '../src/db/schema.js';
+import { events, legs, meta } from '../src/db/schema.js';
 import { createProviders } from '../src/gamestate/registry.js';
 import { createMcpServer, type Services } from '../src/mcp/server.js';
 import { mergeEvents, mergedView } from '../src/odds/merge.js';
@@ -14,6 +14,7 @@ import {
 } from '../src/odds/oddsApi.js';
 import {
   OddsPapiClient,
+  type PapiBatchFixture,
   type PapiFixture,
   type PapiHistorical,
   type PapiOddsFixture,
@@ -24,6 +25,7 @@ import {
   defKey,
   PapiLookups,
   staticCatalog,
+  type PapiMarketDef,
 } from '../src/odds/papiLookups.js';
 import {
   linkFixture,
@@ -59,6 +61,18 @@ const FIXTURES = fixture<PapiFixture[]>(
 const ODDS = fixture<PapiOddsFixture>('oddspapi/nba-dal-lac-odds.json');
 const HIST = fixture<PapiHistorical>('oddspapi/nba-dal-lac-historical.json');
 const RAW_MARKETS = fixture<unknown[]>('oddspapi/markets-sample.json');
+// Recorded /v4/odds-by-tournaments (NFL, 2026-12-08) and /v4/participants;
+// see the fixtures README for what was trimmed.
+const NFL_BATCH: Record<string, PapiBatchFixture[]> = {
+  pinnacle: fixture('oddspapi/nfl-odds-by-tournaments-pinnacle.json'),
+  caesars: fixture('oddspapi/nfl-odds-by-tournaments-caesars.json'),
+};
+const NFL_TEAMS = fixture<Record<string, string>>(
+  'oddspapi/nfl-participants.json'
+);
+const NFL_MARKETS = fixture<PapiMarketDef[]>(
+  'oddspapi/nfl-markets-catalogue.json'
+);
 const START = '2026-11-22T01:00:00.000Z';
 const FIXTURE_ID = 'id1100013273719724';
 const KEY = 'secret-papi-key';
@@ -358,7 +372,9 @@ describe('merge across providers', () => {
 });
 
 /** A fake OddsPapi on a fake clock; sleeping advances it. */
-function fakePapi(opts: { fail?: 'odds' | 'all'; timeout?: boolean } = {}) {
+function fakePapi(
+  opts: { fail?: 'odds' | 'all'; timeout?: boolean; failBook?: string } = {}
+) {
   let clock = Date.parse('2026-11-21T23:00:00Z');
   const calls: {
     endpoint: string;
@@ -374,7 +390,12 @@ function fakePapi(opts: { fail?: 'odds' | 'all'; timeout?: boolean } = {}) {
       err.name = 'TimeoutError';
       throw err;
     }
-    if (opts.fail === 'all' || opts.fail === endpoint)
+    const params = new URL(url).searchParams;
+    if (
+      opts.fail === 'all' ||
+      opts.fail === endpoint ||
+      (opts.failBook && params.get('bookmaker') === opts.failBook)
+    )
       return {
         ok: false,
         status: 500,
@@ -387,13 +408,23 @@ function fakePapi(opts: { fail?: 'odds' | 'all'; timeout?: boolean } = {}) {
         ? FIXTURES.map((f) => ({ ...f, statusId: 0 }))
         : endpoint === 'odds'
           ? ODDS
-          : endpoint === 'markets'
-            ? RAW_MARKETS
-            : endpoint === 'historical-odds'
-              ? HIST
-              : endpoint === 'account'
-                ? { subscriptions: [{ request_count: 17, request_limit: 250 }] }
-                : [];
+          : endpoint === 'odds-by-tournaments'
+            ? (NFL_BATCH[params.get('bookmaker')!] ?? [])
+            : endpoint === 'participants'
+              ? params.get('sportId') === '14'
+                ? NFL_TEAMS
+                : {}
+              : endpoint === 'markets'
+                ? RAW_MARKETS
+                : endpoint === 'historical-odds'
+                  ? HIST
+                  : endpoint === 'account'
+                    ? {
+                        subscriptions: [
+                          { request_count: 17, request_limit: 250 },
+                        ],
+                      }
+                    : [];
     return {
       ok: true,
       status: tagged ? 304 : 200,
@@ -416,7 +447,14 @@ function fakePapi(opts: { fail?: 'odds' | 'all'; timeout?: boolean } = {}) {
       clock += ms;
     },
   });
-  return { client, calls, now: () => clock };
+  return {
+    client,
+    calls,
+    now: () => clock,
+    advance: (ms: number) => {
+      clock += ms;
+    },
+  };
 }
 
 describe('OddsPapiClient', () => {
@@ -464,19 +502,47 @@ describe('OddsPapiClient', () => {
 });
 
 describe('PapiLookups', () => {
-  it('caches each lookup for 24 h in the database', async () => {
+  it('caches markets a week and other lookups a day, in the database', async () => {
     const db = openDb(':memory:');
     const { client, calls } = fakePapi();
     let now = Date.parse('2026-11-21T00:00:00Z');
     const lookups = new PapiLookups(db, client, () => now);
+    const n = (ep: string) => calls.filter((c) => c.endpoint === ep).length;
     await lookups.markets();
+    await lookups.tournaments(11);
+    expect(lookups.lookupsDue(14)).toEqual({ markets: 0, participants: 1 });
     now += 23 * 3600_000;
     // A new process (same database) still uses the stored copy.
     await new PapiLookups(db, client, () => now).markets();
-    expect(calls.filter((c) => c.endpoint === 'markets')).toHaveLength(1);
+    await lookups.tournaments(11);
+    expect([n('markets'), n('tournaments')]).toEqual([1, 1]);
     now += 2 * 3600_000;
     await lookups.markets();
-    expect(calls.filter((c) => c.endpoint === 'markets')).toHaveLength(2);
+    await lookups.tournaments(11);
+    expect([n('markets'), n('tournaments')]).toEqual([1, 2]);
+    now += 6 * 86400_000;
+    expect(lookups.lookupsDue(14).markets).toBe(1);
+    await lookups.markets();
+    expect(n('markets')).toBe(2);
+  });
+
+  it('team names: kept a week, refetched (hourly at most) for a new id', async () => {
+    const db = openDb(':memory:');
+    const { client, calls } = fakePapi();
+    let now = Date.parse('2026-12-08T00:00:00Z');
+    const lookups = new PapiLookups(db, client, () => now);
+    const n = () => calls.filter((c) => c.endpoint === 'participants').length;
+    expect((await lookups.participants(14, [4413]))['4413']).toBe(
+      'Baltimore Ravens'
+    );
+    await lookups.participants(14, [4413, 999]);
+    expect(n()).toBe(1);
+    now += 3600_000;
+    await lookups.participants(14, [4413, 999]);
+    expect(n()).toBe(2);
+    now += 3600_000;
+    await lookups.participants(14, [4413]);
+    expect(n()).toBe(2);
   });
 
   it('falls back to the checked-in table when nothing was ever fetched', async () => {
@@ -624,7 +690,9 @@ describe('MCP: check_odds sources and get_historical_odds', () => {
       source: 'both',
     });
     expect(r.isError).toBe(false);
-    expect(r.data.cost).toEqual({ oddsapi: 1, oddspapi: 2 });
+    // Filtered to one game with 4 books: per fixture (the list + one /odds
+    // call) beats 4 batch calls; + the market catalogue (never fetched yet).
+    expect(r.data.cost).toEqual({ oddsapi: 1, oddspapi: 3 });
     expect(r.data.quota.oddspapi).toMatchObject({
       used: 17,
       limit: 250,
@@ -646,7 +714,10 @@ describe('MCP: check_odds sources and get_historical_odds', () => {
     // The default books add Pinnacle; the key never leaves the client.
     const oddsCall = papi.calls.find((c) => c.endpoint === 'odds')!;
     expect(new URL(oddsCall.url).searchParams.get('bookmakers')).toBe(
-      'draftkings,fanduel,caesars,pinnacle'
+      'pinnacle,draftkings,fanduel,caesars'
+    );
+    expect(papi.calls.some((c) => c.endpoint === 'odds-by-tournaments')).toBe(
+      false
     );
     expect(r.text).not.toContain(KEY);
   });
@@ -687,7 +758,13 @@ describe('MCP: check_odds sources and get_historical_odds', () => {
   it('oddspapi: errors fail the call; uncovered sports are refused', async () => {
     await connect(fakePapi({ timeout: true }));
     expect(
-      (await call('check_odds', { sport: 'nba', source: 'oddspapi' })).isError
+      (
+        await call('check_odds', {
+          sport: 'nba',
+          source: 'oddspapi',
+          confirm: true,
+        })
+      ).isError
     ).toBe(true);
     const mma = await call('check_odds', { sport: 'mma', source: 'oddspapi' });
     expect(mma.text).toMatch(/does not cover mma_mixed_martial_arts/);
@@ -703,12 +780,13 @@ describe('MCP: check_odds sources and get_historical_odds', () => {
       requiresConfirmation: boolean;
       cost: Record<string, number>;
     }>('check_odds', { sport: 'nba', source: 'oddspapi' });
-    // Fixtures list (1) + 3 games in the next day.
+    // One batch call per book (pinnacle + 3) + the market catalogue + the
+    // team list (neither fetched yet); nothing spent before confirming.
     expect(r.data).toMatchObject({
       requiresConfirmation: true,
-      cost: { oddspapi: 4 },
+      cost: { oddspapi: 6 },
     });
-    expect(papi.calls.filter((c) => c.endpoint === 'odds')).toHaveLength(0);
+    expect(papi.calls).toEqual([]);
   });
 
   it('oddspapi props: the main line per player', async () => {
@@ -731,6 +809,199 @@ describe('MCP: check_odds sources and get_historical_odds', () => {
         outcomes: [
           { outcome: 'over', point: 28.5, books: [{ american: -115 }] },
           { outcome: 'under', books: [{ american: -105 }] },
+        ],
+      },
+    ]);
+  });
+
+  // Batch (odds-by-tournaments), on the recorded NFL responses. Ravens
+  // (participant1) at Buccaneers, 2026-12-13, h2h:
+  //   Pinnacle 1/1.74 = .574713, 1/2.2 = .454545, sum 1.029258 -> Ravens
+  //     .558376 (fair .5584); American -100 * .558376 / .441624 = -126.4.
+  //   Caesars 1/1.746 = .572738, 1/2.13 = .469484, sum 1.042222 -> .549533.
+  //   consensus (.558376 + .549533) / 2 = .553955 -> .554; best -134 (CZR).
+  const NFL_GAME = {
+    id: 'espn:nfl:401772900',
+    sport: 'nfl' as const,
+    provider: 'espn' as const,
+    providerEventId: '401772900',
+    startTime: '2026-12-13T18:00:00.000Z',
+    homeName: 'Tampa Bay Buccaneers',
+    awayName: 'Baltimore Ravens',
+    status: 'pre' as const,
+    nextPollAt: '2030-01-01T00:00:00.000Z',
+  };
+  /** The NFL game and both weekly lookups already stored (cost 0). */
+  async function connectNfl(p = fakePapi(), seedTeams = true) {
+    await connect(p);
+    db.insert(events).values(NFL_GAME).run();
+    const at = new Date(p.now()).toISOString();
+    const put = (key: string, data: unknown) =>
+      db
+        .insert(meta)
+        .values({ key, value: JSON.stringify({ at, data }), updatedAt: at })
+        .run();
+    put('oddspapi_lookup:markets', NFL_MARKETS);
+    if (seedTeams) put('oddspapi_lookup:participants:14', NFL_TEAMS);
+  }
+  type Merged = ReturnType<typeof mergedView>;
+  const ravensBucs = (evs: Merged[]) =>
+    evs.find((e) => e.ids.oddspapi === 'id1400003171516114')!;
+
+  it('batch: one call per book, merged by fixture, cost = books', async () => {
+    await connectNfl();
+    const args = {
+      sport: 'nfl',
+      source: 'oddspapi',
+      books: ['pinnacle', 'williamhill_us'],
+    };
+    const r = await call<{
+      cost: Record<string, number>;
+      eventCount: number;
+      events: Merged[];
+      warnings?: string[];
+    }>('check_odds', args);
+    expect(r.isError).toBe(false);
+    expect(r.data.cost).toEqual({ oddspapi: 2 });
+    expect(r.data.warnings).toBeUndefined();
+    const batch = papi.calls.filter(
+      (c) => c.endpoint === 'odds-by-tournaments'
+    );
+    expect(papi.calls.map((c) => c.endpoint)).toEqual([
+      'odds-by-tournaments',
+      'odds-by-tournaments',
+      'account',
+    ]);
+    expect(
+      batch.map((c) => Object.fromEntries(new URL(c.url).searchParams))
+    ).toMatchObject([
+      { tournamentIds: '31', bookmaker: 'pinnacle', apiKey: KEY },
+      { tournamentIds: '31', bookmaker: 'caesars' },
+    ]);
+    expect(batch[1]!.at - batch[0]!.at).toBeGreaterThanOrEqual(1000);
+    // Every fixture either book priced; Caesars alone has Seahawks-Giants.
+    expect(r.data.eventCount).toBe(3);
+    const ev = ravensBucs(r.data.events);
+    expect(ev).toMatchObject({
+      eventId: NFL_GAME.id,
+      home: 'Tampa Bay Buccaneers',
+      away: 'Baltimore Ravens',
+      homeAwayFrom: 'espn',
+    });
+    const h2h = ev.markets.find((m) => m.market === 'h2h')!;
+    const ravens = h2h.outcomes.find((o) => o.outcome === 'away')!;
+    expect(ravens).toMatchObject({
+      name: 'Baltimore Ravens',
+      fair: 0.5584,
+      fairAmerican: -126,
+      consensus: 0.554,
+      best: { american: -134, book: 'williamhill_us', provider: 'oddspapi' },
+    });
+    expect(ravens.books).toEqual([
+      expect.objectContaining({
+        book: 'pinnacle',
+        american: -135,
+        decimal: 1.74,
+        lastUpdated: expect.stringMatching(/^2026-12-08T13:43/),
+      }),
+      expect.objectContaining({
+        book: 'williamhill_us',
+        american: -134,
+        decimal: 1.746,
+        lastUpdated: expect.stringMatching(/^2026-12-07T02:45/),
+      }),
+    ]);
+    // Spread: participant1's handicap -2.5 is the Ravens' (away) line.
+    const spread = ev.markets.find((m) => m.market === 'spreads')!;
+    expect(spread.outcomes.find((o) => o.outcome === 'away')!.point).toBe(-2.5);
+    const seaNyg = r.data.events.find(
+      (e) => e.ids.oddspapi === 'id1400003171516134'
+    )!;
+    expect(seaNyg.markets[0]!.outcomes[0]).not.toHaveProperty('fair');
+
+    // Within 60 s: free, from the cache. After: the books again.
+    const again = await call<{ cost: Record<string, number> }>(
+      'check_odds',
+      args
+    );
+    expect(again.data.cost).toEqual({ oddspapi: 0 });
+    expect(
+      papi.calls.filter((c) => c.endpoint === 'odds-by-tournaments')
+    ).toHaveLength(2);
+    papi.advance(61_000);
+    const later = await call<{ cost: Record<string, number> }>(
+      'check_odds',
+      args
+    );
+    expect(later.data.cost).toEqual({ oddspapi: 2 });
+  });
+
+  it('batch: a filter keeps its games; a book refused is a warning', async () => {
+    await connectNfl(fakePapi({ failBook: 'caesars' }));
+    const r = await call<{
+      cost: Record<string, number>;
+      events: Merged[];
+      warnings: string[];
+    }>('check_odds', {
+      sport: 'nfl',
+      source: 'oddspapi',
+      books: ['pinnacle', 'williamhill_us'],
+      teams_or_event: 'Ravens',
+    });
+    // 2 batch calls (one refused, and still counted) beat list + game = 2.
+    expect(r.data.cost).toEqual({ oddspapi: 2 });
+    expect(papi.calls.some((c) => c.endpoint === 'fixtures')).toBe(false);
+    expect(r.data.events.map((e) => e.ids.oddspapi)).toEqual([
+      'id1400003171516114',
+    ]);
+    expect(r.data.warnings).toEqual([
+      'oddspapi: caesars: OddsPapi odds-by-tournaments -> HTTP 500 INTERNAL_ERROR',
+    ]);
+  });
+
+  it('batch: the team list is fetched when due and counted', async () => {
+    await connectNfl(fakePapi(), false);
+    const r = await call<{
+      requiresConfirmation?: boolean;
+      cost: Record<string, number>;
+      eventCount: number;
+    }>('check_odds', {
+      sport: 'nfl',
+      source: 'oddspapi',
+      books: ['pinnacle', 'williamhill_us'],
+    });
+    expect(r.data.cost).toEqual({ oddspapi: 3 });
+    expect(r.data.eventCount).toBe(3);
+    const teams = papi.calls.find((c) => c.endpoint === 'participants')!;
+    expect(new URL(teams.url).searchParams.get('sportId')).toBe('14');
+  });
+
+  it('batch: player props come from the same calls', async () => {
+    await connectNfl();
+    const r = await call<{ cost: Record<string, number>; events: Merged[] }>(
+      'check_odds',
+      {
+        sport: 'nfl',
+        source: 'oddspapi',
+        books: ['pinnacle'],
+        markets: ['player_prop'],
+        player: 'Jefferson',
+      }
+    );
+    expect(r.data.cost).toEqual({ oddspapi: 1 });
+    expect(papi.calls.some((c) => c.endpoint === 'odds')).toBe(false);
+    const ev = r.data.events.find(
+      (e) => e.ids.oddspapi === 'id1400003171516112'
+    )!;
+    expect(ev.markets).toMatchObject([
+      {
+        market: 'player_prop',
+        propType: 'playertotals-receptions',
+        player: 'Jefferson, Justin',
+        line: 6.5,
+        outcomes: [
+          { outcome: 'over', books: [{ american: -149, decimal: 1.671 }] },
+          { outcome: 'under', books: [{ american: 112, decimal: 2.12 }] },
         ],
       },
     ]);

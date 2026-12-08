@@ -273,11 +273,19 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
   marked `homeAwayFrom: 'participant1'`. `merge.ts` merges providers by
   names + start (3 h), flipping the less trusted orientation (ESPN > Odds
   API > participant1); `fair` per outcome = Pinnacle no-vig. check_odds
-  `source: "oddsapi"` (default) keeps its old output exactly. Market lookups
-  (`papiLookups.ts`) are cached 24 h in meta and fall back to the checked-in
-  table. `papiHistory.ts` serves get_historical_odds (history prices are
+  `source: "oddsapi"` (default) keeps its old output exactly. OddsPapi
+  check_odds prices a slate with `/v4/odds-by-tournaments`: one call per
+  book (`SPORTS[k].batch` tournament ids, max 5; 1 request; 1.1 s apart;
+  cached 60 s per sport and book), merged by fixture; team names from
+  `PapiLookups.participants` (the batch has ids only; weekly, like the
+  market catalogue). A filtered call takes the cheaper of that and
+  fixtures list + one `/v4/odds` per matching game (`prepare` decides,
+  lookups due included). Props come in the batch too. No cap on games.
+  Lookups (`papiLookups.ts`) are cached in meta (markets, participants a
+  week; the rest 24 h); markets fall back to the checked-in table. `papiHistory.ts` serves get_historical_odds (history prices are
   decimal only; American is derived). None of this feeds pWin/value/ev.
-  Fixtures for `/v4/odds` and `/v4/markets` are hand-built (see
+  Fixtures for `/v4/odds` and `/v4/markets` are hand-built; the
+  odds-by-tournaments ones are recorded (see
   `test/fixtures/oddspapi/README.md`); tests never call the real API.
 - Price CLV and timing (`legPriceClv`, `legPriceMove`, `src/domain/timing.ts`):
   `priceClv` = close fair x decimal(leg price) - 1 (pushes aside; parlay legs

@@ -113,7 +113,7 @@ export function createMcpServer(s: Services): McpServer {
   const server = new McpServer(
     { name: 'bet-tracker', version: '1.0.0' },
     {
-      instructions: `Tracks Dan's sportsbook bets with live, game-state-based win probabilities, and (Scores) live scores for games he follows without betting: watch_game / follow_team add them, scores shows the board. ${UNITS} ${PROVENANCE} Tag every bet you add with origin: 'recommended' when you recommended it as +EV, 'own' when it is Dan's one-off. Use check_odds for current market lines: source "oddsapi" (default, Odds API quota) for US books' game lines; "oddspapi" or "both" when you want Pinnacle as the sharp reference (fair = Pinnacle no-vig) or player props, filtered to one game (about 2 OddsPapi requests; its monthly allowance is small). Use get_historical_odds (OddsPapi, finished games, no monthly quota, 5 s per 3 books) to see a game's open, close and the price when a bet was placed. Odds are market data only, never inputs to pWin/value/ev. When add_bet returns legs needing confirmation, show Dan the candidates and call confirm_match with his choice; never pick one yourself.`,
+      instructions: `Tracks Dan's sportsbook bets with live, game-state-based win probabilities, and (Scores) live scores for games he follows without betting: watch_game / follow_team add them, scores shows the board. ${UNITS} ${PROVENANCE} Tag every bet you add with origin: 'recommended' when you recommended it as +EV, 'own' when it is Dan's one-off. Use check_odds for current market lines: source "oddsapi" (default, Odds API quota) for US books' game lines; "oddspapi" or "both" when you want Pinnacle as the sharp reference (fair = Pinnacle no-vig) or player props, filtered to one game (about 2 OddsPapi requests; a whole slate is 1 per book, 4 by default; its monthly allowance is small). Use get_historical_odds (OddsPapi, finished games, no monthly quota, 5 s per 3 books) to see a game's open, close and the price when a bet was placed. Odds are market data only, never inputs to pWin/value/ev. When add_bet returns legs needing confirmation, show Dan the candidates and call confirm_match with his choice; never pick one yourself.`,
     }
   );
 
@@ -121,7 +121,7 @@ export function createMcpServer(s: Services): McpServer {
     'check_odds',
     {
       title: 'Check current odds',
-      description: `Current market lines for a sport, optionally filtered to teams/an event. Market data only: never an input to pWin/value/ev. ${SOURCES} source oddsapi returns, per market, each outcome with its own point (spreads: e.g. Brewers -1.5 / Padres +1.5; totals: the line), every book's American price (from the API) and de-vigged fair probability (computed), the cross-book consensus and best price, the market's average hold, and the Odds API quota remaining. Cost: markets x regions requests (60 s cache is free). source oddspapi/both returns per outcome: consensus (mean of the books' de-vigged probabilities), fair + fairAmerican (Pinnacle's no-vig price, when Pinnacle priced every side), best, and books [{provider, book, american, decimal, fair, lastUpdated}] (OddsPapi's American and decimal prices are the API's own; derived marks a converted one), plus warnings and each provider's quota. OddsPapi cost: 1 request for the fixtures list (cached 10 min) + 1 per game priced (all books in one call); a filter usually means 2, no filter up to 11 (the next day's games, at most 10). OddsPapi's monthly allowance is small (250 on the free plan): filter to the game you care about. Calls costing more than the confirmation threshold on either provider return the cost and need confirm: true. ${UNITS}`,
+      description: `Current market lines for a sport, optionally filtered to teams/an event. Market data only: never an input to pWin/value/ev. ${SOURCES} source oddsapi returns, per market, each outcome with its own point (spreads: e.g. Brewers -1.5 / Padres +1.5; totals: the line), every book's American price (from the API) and de-vigged fair probability (computed), the cross-book consensus and best price, the market's average hold, and the Odds API quota remaining. Cost: markets x regions requests (60 s cache is free). source oddspapi/both returns per outcome: consensus (mean of the books' de-vigged probabilities), fair + fairAmerican (Pinnacle's no-vig price, when Pinnacle priced every side), best, and books [{provider, book, american, decimal, fair, lastUpdated}] (OddsPapi's American and decimal prices are the API's own; derived marks a converted one), plus warnings and each provider's quota. OddsPapi cost (monthly allowance 250 on the free plan): with no filter, 1 request per book for the whole slate (every upcoming game OddsPapi lists, all games returned; the default 4 books = 4; each book cached 60 s per sport), plus 1 when its weekly team list or market catalogue is refreshed. With teams_or_event it takes whichever is cheaper: 1 per book, or the fixtures list (1, cached 10 min) + 1 per matching game with every book in one call; one game with the default books is usually 2. Fewer books = a cheaper slate. The cost is shown before anything is spent when it is over the threshold. Calls costing more than the confirmation threshold on either provider return the cost and need confirm: true. ${UNITS}`,
       inputSchema: {
         sport: z
           .string()
@@ -152,7 +152,7 @@ export function createMcpServer(s: Services): McpServer {
           .array(z.string())
           .optional()
           .describe(
-            'Bookmaker keys, e.g. ["fanduel","draftkings","pinnacle"]. Default: all US books (OddsPapi: the US books plus Pinnacle).'
+            'Bookmaker keys, e.g. ["fanduel","draftkings","pinnacle"]. Default: Odds API all US books; OddsPapi pinnacle, fanduel, draftkings, williamhill_us (each book is 1 OddsPapi request for a whole slate).'
           ),
         source: z
           .enum(['oddsapi', 'oddspapi', 'both'])
@@ -242,7 +242,7 @@ export function createMcpServer(s: Services): McpServer {
         quota: Object.fromEntries(results.map((r) => [r.provider, r.quota])),
         ...(warnings.length ? { warnings } : {}),
         eventCount: merged.length,
-        events: merged.slice(0, 10).map(mergedView),
+        events: merged.map(mergedView),
       });
     }
   );

@@ -1,0 +1,147 @@
+[
+ {
+  "marketId": 141,
+  "sportId": 14,
+  "market": "h2h",
+  "handicap": 0,
+  "outcomes": [
+   {
+    "id": 141,
+    "name": "1"
+   },
+   {
+    "id": 142,
+    "name": "2"
+   }
+  ]
+ },
+ {
+  "marketId": 1444,
+  "sportId": 14,
+  "market": "totals",
+  "handicap": 39.5,
+  "outcomes": [
+   {
+    "id": 1444,
+    "name": "Over"
+   },
+   {
+    "id": 1445,
+    "name": "Under"
+   }
+  ]
+ },
+ {
+  "marketId": 14306,
+  "sportId": 14,
+  "market": "spreads",
+  "handicap": 5,
+  "outcomes": [
+   {
+    "id": 14306,
+    "name": "1"
+   },
+   {
+    "id": 14307,
+    "name": "2"
+   }
+  ]
+ },
+ {
+  "marketId": 14420,
+  "sportId": 14,
+  "market": "player_prop",
+  "propType": "playertotals-receptions",
+  "handicap": 6.5,
+  "outcomes": [
+   {
+    "id": 14421,
+    "name": "Under"
+   },
+   {
+    "id": 14420,
+    "name": "Over"
+   }
+  ]
+ },
+ {
+  "marketId": 1460,
+  "sportId": 14,
+  "market": "totals",
+  "handicap": 43.5,
+  "outcomes": [
+   {
+    "id": 1461,
+    "name": "Under"
+   },
+   {
+    "id": 1460,
+    "name": "Over"
+   }
+  ]
+ },
+ {
+  "marketId": 14276,
+  "sportId": 14,
+  "market": "spreads",
+  "handicap": -2.5,
+  "outcomes": [
+   {
+    "id": 14276,
+    "name": "1"
+   },
+   {
+    "id": 14277,
+    "name": "2"
+   }
+  ]
+ },
+ {
+  "marketId": 14308,
+  "sportId": 14,
+  "market": "spreads",
+  "handicap": 5.5,
+  "outcomes": [
+   {
+    "id": 14309,
+    "name": "2"
+   },
+   {
+    "id": 14308,
+    "name": "1"
+   }
+  ]
+ },
+ {
+  "marketId": 1448,
+  "sportId": 14,
+  "market": "totals",
+  "handicap": 40.5,
+  "outcomes": [
+   {
+    "id": 1448,
+    "name": "Over"
+   },
+   {
+    "id": 1449,
+    "name": "Under"
+   }
+  ]
+ },
+ {
+  "marketId": 14258,
+  "sportId": 14,
+  "market": "spreads",
+  "handicap": -7,
+  "outcomes": [
+   {
+    "id": 14259,
+    "name": "2"
+   },
+   {
+    "id": 14258,
+    "name": "1"
+   }
+  ]
+ }
+]
