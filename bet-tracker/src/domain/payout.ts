@@ -114,3 +114,20 @@ export function winPayout(bet: PayoutBet, legs: PayoutLeg[]): Payout {
     source: 'price',
   };
 }
+
+/**
+ * What the bet would return if it won without its boost: the entered price,
+ * pushes recomputed the same way. A stated payout includes the boost, so it
+ * is ignored here.
+ */
+export function unboostedWinPayout(bet: PayoutBet, legs: PayoutLeg[]): Payout {
+  return winPayout(
+    {
+      ...bet,
+      boostPct: null,
+      boostedPriceAmerican: null,
+      statedPayoutCents: null,
+    },
+    legs
+  );
+}
