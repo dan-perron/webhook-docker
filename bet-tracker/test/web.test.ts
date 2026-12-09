@@ -253,6 +253,11 @@ describe('web page', () => {
     // Boost and payout
     expect(html).toContain('+128 → +160 (25% profit boost)');
     expect(html).toContain('Total return if won</span><strong>$26.00');
+    // Unboosted: $10 x 2.28 (+128); shown only with the page's toggle
+    expect(html).toContain('data-pref="show-unboosted"');
+    expect(html).toContain(
+      '<span class="unboosted">$22.80 without boost</span>'
+    );
     expect(html).toContain('Touchdown Tally token used');
     // Pregame legs (Rams, Sunday) are "Not started", and the quota is unknown.
     expect(html).toContain('Starts <time');

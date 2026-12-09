@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { winPayout, type PayoutBet } from '../src/domain/payout.js';
+import {
+  unboostedWinPayout,
+  winPayout,
+  type PayoutBet,
+} from '../src/domain/payout.js';
 
 const parlay: PayoutBet = {
   stakeCents: 1000,
@@ -51,5 +55,27 @@ describe('winPayout', () => {
       { priceAmerican: 114, status: 'push' as const },
     ];
     expect(winPayout(parlay, legs).cents).toBe(1000);
+  });
+});
+
+describe('unboostedWinPayout', () => {
+  it('ignores the stated payout and boosted price: $10 x 8.85 = $88.50', () => {
+    expect(unboostedWinPayout(parlay, [open(785)])).toEqual({
+      cents: 8850,
+      source: 'price',
+    });
+  });
+
+  it('recomputes a push without the boost', () => {
+    // As above: 4.135514 unboosted -> $41.36
+    const legs = [
+      open(180),
+      { priceAmerican: 114, status: 'push' as const },
+      open(-210),
+    ];
+    expect(unboostedWinPayout(parlay, legs)).toEqual({
+      cents: 4136,
+      source: 'recomputed_after_push',
+    });
   });
 });

@@ -14,6 +14,7 @@ import {
   cashStakeCents,
   feeCents,
   refundCents,
+  unboostedWinPayout,
   winPayout,
 } from '../domain/payout.js';
 import {
@@ -495,6 +496,8 @@ export interface BetView {
     pct: number;
     kind: string;
     boostedPriceAmerican: number | null;
+    /** Cash return if it wins at the unboosted price (dollars). */
+    unboostedPayout: number;
   } | null;
   /** Cash return if it wins (dollars; stake included, bonus bet: profit only). */
   payout: number;
@@ -641,6 +644,7 @@ export function betView(
           pct: bet.boostPct,
           kind: bet.boostKind!,
           boostedPriceAmerican: bet.boostedPriceAmerican,
+          unboostedPayout: dollars(unboostedWinPayout(bet, legs).cents),
         }
       : null,
     payout: dollars(payout.cents),

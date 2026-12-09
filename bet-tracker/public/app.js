@@ -17,6 +17,37 @@
     /* keep the server's default zone */
   }
 
+  // Display preferences (Settings), kept per device: each is a class on
+  // <html> that styles.css keys off, so SSE re-renders keep it.
+  const prefs = ['show-unboosted'];
+  const pref = (name) => {
+    try {
+      return localStorage.getItem(name) === '1';
+    } catch {
+      return false;
+    }
+  };
+  const on = new Map(prefs.map((name) => [name, pref(name)]));
+  // Re-run after every SSE re-render: the checkboxes arrive unchecked.
+  const applyPrefs = () => {
+    for (const [name, value] of on)
+      document.documentElement.classList.toggle(name, value);
+    for (const box of document.querySelectorAll('input[data-pref]'))
+      box.checked = !!on.get(box.dataset.pref);
+  };
+  document.addEventListener('change', (e) => {
+    const box = e.target.closest && e.target.closest('input[data-pref]');
+    if (!box) return;
+    on.set(box.dataset.pref, box.checked);
+    try {
+      localStorage.setItem(box.dataset.pref, box.checked ? '1' : '0');
+    } catch {
+      /* private mode: applies to this page only */
+    }
+    applyPrefs();
+  });
+  applyPrefs();
+
   const timeFmt = new Intl.DateTimeFormat(undefined, {
     hour: 'numeric',
     minute: '2-digit',
@@ -174,6 +205,7 @@
     for (const el of document.querySelectorAll('details[id]')) {
       if (detailsState.has(el.id)) el.open = detailsState.get(el.id);
     }
+    applyPrefs();
     filterGames();
     localize(document);
     freshen();

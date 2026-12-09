@@ -137,14 +137,26 @@ export function OriginFilters({ d }: { d: Dashboard }) {
   );
 }
 
+/** Per-device display switch (public/app.js keeps it in localStorage). */
+function UnboostedToggle() {
+  return (
+    <label class="pref-toggle">
+      <input type="checkbox" data-pref="show-unboosted" /> Show unboosted return
+    </label>
+  );
+}
+
 /** Main destinations; game management remains available through MCP. */
 export function ViewNav({
   active,
+  extra,
 }: {
   active: 'bets' | 'scores' | 'history' | 'settings';
+  /** Page controls shown beside Settings (wraps under the tabs on phones). */
+  extra?: Child;
 }) {
   return (
-    <div class="app-nav">
+    <div class={`app-nav${extra ? ' with-extra' : ''}`}>
       <nav class="views" aria-label="Main navigation">
         <a
           href={url('/scores')}
@@ -168,6 +180,7 @@ export function ViewNav({
           History
         </a>
       </nav>
+      {extra ? <div class="nav-extra">{extra}</div> : null}
       <a
         class={`settings-link${active === 'settings' ? ' on' : ''}`}
         href={url('/settings')}
@@ -179,12 +192,21 @@ export function ViewNav({
   );
 }
 
+/** Origin filter and the unboosted switch, in the nav row. */
+function BetControls({ d }: { d: Dashboard }) {
+  return (
+    <>
+      <OriginFilters d={d} />
+      <UnboostedToggle />
+    </>
+  );
+}
+
 export function Summary({ d }: { d: Dashboard }) {
   if (d.tab === 'settled') {
     return (
       <div class="summary">
-        <ViewNav active="history" />
-        <OriginFilters d={d} />
+        <ViewNav active="history" extra={<BetControls d={d} />} />
         <div class="meta">
           <span class="muted">Settled bets</span>
           <span class="conn" id="conn" role="status" aria-live="polite">
@@ -202,8 +224,7 @@ export function Summary({ d }: { d: Dashboard }) {
   ).length;
   return (
     <div class="summary">
-      <ViewNav active="bets" />
-      <OriginFilters d={d} />
+      <ViewNav active="bets" extra={<BetControls d={d} />} />
       <div class="stats">
         <div>
           <span class="k">Open stake</span>
@@ -454,6 +475,11 @@ export function BetCard({
               : 'Returned'}
           </span>
           <strong>{usd(b.status === 'open' ? b.payout : b.now.value)}</strong>
+          {b.boost && (b.status === 'open' || b.status === 'won') ? (
+            <span class="unboosted">
+              {usd(b.boost.unboostedPayout)} without boost
+            </span>
+          ) : null}
         </div>
         {b.atClose ? (
           <div>
