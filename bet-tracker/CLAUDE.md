@@ -220,9 +220,12 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
   API calls; once a game is final its close is read from OddsPapi's free
   historical odds as of 5 min before the start, one game per pass. The
   fixture comes from the stored link (0 metered requests), else one fixtures
-  lookup that links every game of that sport within 12 h (at most once per
-  sport-day every 6 h). No priced close yet retries after `retrySeconds` x
-  30; 48 h after the start it is `missed`; legs on games older than 96 h
+  lookup (start ± 12 h) that links every game of that sport in it. Lookups
+  are kept in meta (`oddspapi_clv_lookups:<sport>`), so restarts don't
+  repeat them: a final game a successful post-start lookup didn't list is
+  `missed` at once (OddsPapi doesn't carry it); a failed lookup waits 6 h;
+  none run with fewer than `clv.papiReserve` (25) requests left in the
+  month. No priced close yet retries after `retrySeconds` x 30; 48 h after the start it is `missed`; legs on games older than 96 h
   are left to the backfill CLI. `via: 'oddspapi'`. `oddsapi` (below): one
   snapshot per sport per window
   (legs starting within 15 min of the earliest) 5 min before its earliest
@@ -250,7 +253,10 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
 - OddsPapi (`src/odds/oddsPapi.ts`, `ODDSPAPI_KEY`): the default source of
   closes (above) and a second historical source for the backfill, free on
   settled fixtures (free plan 250
-  requests/month; only the fixtures lookup counts, 1 per window). Fixture by
+  requests/month; only the fixtures lookup counts, 1 per window). The
+  client refuses (unsent) any metered call once `/v4/account` (unmetered,
+  read when unknown or 10+ min old, and after a REQUEST_LIMIT_EXCEEDED)
+  shows the month used up: OddsPapi still counts the calls it refuses. Fixture by
   tournament (NBA 132, WNBA 486, NFL 31, MLB 109, NHL 234) or, for college,
   sport + an NCAA (men's) tournament slug; names matched either way round.
   Historical odds: 3 books per call, 5 s apart (US books, `oddsPapi.books`).

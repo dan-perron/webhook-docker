@@ -84,6 +84,9 @@ const config = {
       // once it is final (a fixtures lookup, 1 OddsPapi request, only when
       // the game has no stored link). 'oddsapi': the pregame snapshot above.
       source: process.env.CLV_SOURCE || 'oddspapi',
+      // OddsPapi requests left for check_odds: below this many left in the
+      // month, closes make no fixtures lookups (free plan: 250 a month).
+      papiReserve: 25,
     },
   },
   // OddsPapi (oddspapi.io): historical odds for backfilling closes, free on
