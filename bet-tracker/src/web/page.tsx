@@ -151,7 +151,7 @@ export function ViewNav({
   active,
   extra,
 }: {
-  active: 'bets' | 'scores' | 'history' | 'settings';
+  active: 'bets' | 'scores' | 'history' | 'promos' | 'settings';
   /** Page controls shown beside Settings (wraps under the tabs on phones). */
   extra?: Child;
 }) {
@@ -178,6 +178,13 @@ export function ViewNav({
           aria-current={active === 'history' ? 'page' : undefined}
         >
           History
+        </a>
+        <a
+          href={url('/promos')}
+          class={active === 'promos' ? 'on' : ''}
+          aria-current={active === 'promos' ? 'page' : undefined}
+        >
+          Promos
         </a>
       </nav>
       {extra ? <div class="nav-extra">{extra}</div> : null}
@@ -299,6 +306,15 @@ const legUpcoming = (l: LegView) =>
 const legStart = (l: LegView) =>
   l.live?.startTime ?? l.series?.nextGame?.startTime ?? '';
 
+/** "Jan 25, 2027" from YYYY-MM-DD (a calendar date: no zone shift). */
+const futureDate = (ymd: string) =>
+  new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(`${ymd}T00:00:00Z`));
+
 function LegRow({
   l,
   showP,
@@ -312,13 +328,15 @@ function LegRow({
   const state =
     l.status !== 'open'
       ? null
-      : l.match.status === 'needs_confirmation'
-        ? 'Needs event confirmation'
-        : l.match.status === 'unmatched'
-          ? 'Not matched to an event yet'
-          : !l.live && !l.series?.fetchedAt
-            ? 'Waiting for first update'
-            : null;
+      : l.future
+        ? `Future · settles ${futureDate(l.future.settlesOn)}`
+        : l.match.status === 'needs_confirmation'
+          ? 'Needs event confirmation'
+          : l.match.status === 'unmatched'
+            ? 'Not matched to an event yet'
+            : !l.live && !l.series?.fetchedAt
+              ? 'Waiting for first update'
+              : null;
   const prop = propText(l);
   if (!showSelection && !state && !prop) return null;
   return (
@@ -545,8 +563,8 @@ export function BetCard({
           </div>
         ) : b.now.source === 'entered_price' ? (
           <div class="note">
-            Price-based estimate: unmatched legs and unsupported props use
-            entered prices, not a live game model.
+            Price-based estimate: unmatched legs, futures and unsupported props
+            use entered prices, not a live game model.
           </div>
         ) : b.sameGameEventIds.length ? (
           <div class="note">

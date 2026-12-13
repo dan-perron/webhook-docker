@@ -106,6 +106,13 @@
       "when": 1796227910728,
       "tag": "0014_first_fg_type_fee",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1797179374213,
+      "tag": "0015_promos_futures",
+      "breakpoints": true
     }
   ]
 }

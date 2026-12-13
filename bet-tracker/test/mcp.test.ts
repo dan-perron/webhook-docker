@@ -100,6 +100,7 @@ describe('MCP tools', () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       'add_bet',
+      'add_promo',
       'check_odds',
       'confirm_match',
       'follow_team',
@@ -107,10 +108,12 @@ describe('MCP tools', () => {
       'get_historical_odds',
       'list_bets',
       'list_games',
+      'list_promos',
       'performance_series',
       'portfolio',
       'recompute_bet',
       'remove_bet',
+      'remove_promo',
       'scores',
       'set_score_alerts',
       'settle_bet',
@@ -118,6 +121,7 @@ describe('MCP tools', () => {
       'unwatch_game',
       'update_bet',
       'update_leg',
+      'update_promo',
       'watch_game',
     ]);
     for (const name of [

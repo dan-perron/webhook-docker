@@ -74,4 +74,5 @@ export const appConfig = {
     ncaab: config.get<FootballSigmas>('models.ncaab'),
   },
   props: config.get<PropParams>('props'),
+  futures: { hold: config.get<number>('futures.hold') },
 };

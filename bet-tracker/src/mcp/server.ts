@@ -10,6 +10,14 @@ import {
   updateLeg,
 } from '../db/bets.js';
 import type { Db } from '../db/client.js';
+import {
+  createPromo,
+  getPromo,
+  promoFieldsSchema,
+  promoInputSchema,
+  removePromo,
+  updatePromo,
+} from '../db/promos.js';
 import { betInputSchema } from '../domain/betInput.js';
 import { TIMING_BUCKETS } from '../domain/timing.js';
 import {
@@ -18,9 +26,11 @@ import {
   BET_STATUSES,
   BOOST_KINDS,
   ORIGIN_FILTERS,
+  PROMO_STATUSES,
   SELECTION_KINDS,
   SPORTS,
 } from '../domain/types.js';
+import { futureHold } from '../models/futures.js';
 import type { Providers } from '../gamestate/registry.js';
 import { confirmLegMatch, matchLegs } from '../matching/service.js';
 import { filterEvents, oddsView, summarizeEvent } from '../odds/consensus.js';
@@ -44,6 +54,11 @@ import {
 } from '../odds/provider.js';
 import type { ScoreService } from '../scores/service.js';
 import { performanceSeries } from '../tracker/performance.js';
+import {
+  EXPIRING_SOON_HOURS,
+  promoList,
+  promoViews,
+} from '../tracker/promoViews.js';
 import type { LiveMarketCheck } from '../tracker/liveMarket.js';
 import type { Tracker } from '../tracker/tracker.js';
 import {
@@ -70,6 +85,8 @@ export interface Services {
     provider: OddsPapiProvider;
     lookups: PapiLookups;
   };
+  /** Clock for promo expiry (tests); default the real time. */
+  now?: () => Date;
 }
 
 /** Our sport -> Odds API sport key, for OddsPapi's coverage. */
@@ -81,7 +98,7 @@ const SOURCES =
 const UNITS =
   'Units: money in US dollars; prices in American odds (e.g. +150, -110); probabilities 0..1.';
 const PROVENANCE =
-  "pWin/pPush/value/ev come from our state-based models (live score, clock, situation + a pregame prior; series: per-game win probabilities over the remaining games), never from live odds; when now.source is 'book_implied' the bet has same-game legs without a joint model and pWin is the book's unboosted price instead; when it is 'entered_price', unmatchedLegIds lists legs not yet matched to a game and propLegIds lists open player props, each valued at its entered price de-vigged (props: with an assumed prop hold, then live from the box score: anytime TD: a TD wins, otherwise P falls as the game clock runs; over/unders: the stat so far plus what is still to come at the pregame rate (NBA: blended with his pace, over his share of the minutes left; MLB batters: expected plate appearances left; pitchers: outs left in his pitch budget; pulled/subbed out = final)). price/payout are what the book offered, as entered.";
+  "pWin/pPush/value/ev come from our state-based models (live score, clock, situation + a pregame prior; series: per-game win probabilities over the remaining games), never from live odds; when now.source is 'book_implied' the bet has same-game legs without a joint model and pWin is the book's unboosted price instead; when it is 'entered_price', unmatchedLegIds lists legs not yet matched to a game, futureLegIds open futures (no live model; settled by hand) and propLegIds open player props, each valued at its entered price de-vigged (props: with an assumed prop hold, then live from the box score: anytime TD: a TD wins, otherwise P falls as the game clock runs; over/unders: the stat so far plus what is still to come at the pregame rate (NBA: blended with his pace, over his share of the minutes left; MLB batters: expected plate appearances left; pitchers: outs left in his pitch budget; pulled/subbed out = final)). price/payout are what the book offered, as entered.";
 const ORIGIN =
   "origin: 'recommended' = Claude recommended it as +EV, 'own' = Dan's one-off; null = untagged (older bets; set it with update_bet).";
 
@@ -91,6 +108,13 @@ const FIRST_FG =
   'first_fg_type (DraftKings "Quick Hits" first field goal type; nba, ncaab): is the team\'s first made field goal a 2 or a 3. selection {kind: made2 | made3, team: one of participants}, no line, e.g. "Army First Field Goal Type: Made 2" = selection {kind: made2, team: Army}. Pregame P(win) from the team\'s season shooting (ESPN team statistics, refreshed daily): P(first made FG is a 3) = r p3 / (r p3 + (1 - r) p2), r = 3PA/FGA, p3 = 3P%, p2 = 2P%, shrunk toward D-I averages (r 0.41, p3 0.34, p2 0.52) under 5 games played; no stats: the entered price de-vigged at a 7% assumed hold (placement.source team_stats | entered_price, with the numbers in placement.detail). Live: the play-by-play\'s first made 2 or 3 for that team (free throws don\'t count) settles the leg at once, even mid-game (firstFieldGoal on the leg); before it, the pregame P. A final with no field goal found stays open for settle_bet. No closing line (close unsupported); no joint model on the same game, like player props.';
 const BONUS =
   'bonusBet: true when placed with a sportsbook bonus bet (e.g. DraftKings "$25 Bonus Bet"): the stake is not cash and is not returned, so payout = profit only (stake x (decimal - 1); a statedPayout is taken as profit, like DK\'s "To Pay"), cost 0, ev = value, conversion = value / stake; a loss is $0, a push/void $0 (the book may return the bonus bet).';
+
+const FUTURE = () =>
+  `future (a futures bet, e.g. "Utah to win the CFP national championship"): leg {sport, market: "future", future {description, selection, settlesOn: YYYY-MM-DD}, price}, no participants/selection/eventDate/line. No event or live model: P(win) is the entered price de-vigged at an assumed ${Math.round(futureHold() * 1000) / 10}% futures hold (futures books are heavily juiced), until settled by hand with settle_bet (it never settles itself); the bet lists it in futureLegIds and now.source is entered_price. No closing line (close unsupported).`;
+const PROMO_UNITS =
+  'Units: bonusAmount and maxStake in US dollars; minOdds/maxOdds in American odds (e.g. +300, -110); boostPct in percent (30 = 30%); feeCents in cents (25 = $0.25); expiresAt ISO 8601 with offset (e.g. 2026-12-13T23:59:00-06:00), returned in UTC.';
+const PROMO_FIELDS =
+  'kind: profit_boost | bonus_bet | early_win | odds_boost | boost_builder | bet_and_get | choice | other. betType: any | straight | parlay | sgp (same-game parlay), with minLegs. sport null = any sport; eventScope is free text ("NFL games on 12/13"). expiryNote is free text for when the book\'s date is unknown or wrong ("Caesars dates are wrong — go by drawer badge"). status: open | used | skipped | expired.';
 
 const json = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
@@ -113,7 +137,7 @@ export function createMcpServer(s: Services): McpServer {
   const server = new McpServer(
     { name: 'bet-tracker', version: '1.0.0' },
     {
-      instructions: `Tracks Dan's sportsbook bets with live, game-state-based win probabilities, and (Scores) live scores for games he follows without betting: watch_game / follow_team add them, scores shows the board. ${UNITS} ${PROVENANCE} Tag every bet you add with origin: 'recommended' when you recommended it as +EV, 'own' when it is Dan's one-off. Use check_odds for current market lines: source "oddsapi" (default, Odds API quota) for US books' game lines; "oddspapi" or "both" when you want Pinnacle as the sharp reference (fair = Pinnacle no-vig) or player props, filtered to one game (about 2 OddsPapi requests; a whole slate is 1 per book, 4 by default; its monthly allowance is small). Use get_historical_odds (OddsPapi, finished games, no monthly quota, 5 s per 3 books) to see a game's open, close and the price when a bet was placed. Odds are market data only, never inputs to pWin/value/ev. When add_bet returns legs needing confirmation, show Dan the candidates and call confirm_match with his choice; never pick one yourself.`,
+      instructions: `Tracks Dan's sportsbook bets with live, game-state-based win probabilities, and (Scores) live scores for games he follows without betting: watch_game / follow_team add them, scores shows the board. ${UNITS} ${PROVENANCE} Tag every bet you add with origin: 'recommended' when you recommended it as +EV, 'own' when it is Dan's one-off. Promos: list_promos shows Dan's open sportsbook promos by expiry (hoursLeft, expiringSoon); pass add_bet promoIds when a bet uses one. Use check_odds for current market lines: source "oddsapi" (default, Odds API quota) for US books' game lines; "oddspapi" or "both" when you want Pinnacle as the sharp reference (fair = Pinnacle no-vig) or player props, filtered to one game (about 2 OddsPapi requests; a whole slate is 1 per book, 4 by default; its monthly allowance is small). Use get_historical_odds (OddsPapi, finished games, no monthly quota, 5 s per 3 books) to see a game's open, close and the price when a bet was placed. Odds are market data only, never inputs to pWin/value/ev. When add_bet returns legs needing confirmation, show Dan the candidates and call confirm_match with his choice; never pick one yourself.`,
     }
   );
 
@@ -374,7 +398,7 @@ export function createMcpServer(s: Services): McpServer {
     'add_bet',
     {
       title: 'Add a bet',
-      description: `Create a tracked bet (single or parlay) from structured input and match each leg to a live event (or, for series markets, a playoff series) by sport, date (America/Chicago) and fuzzy team/fighter names. Legs with exactly one confident match are linked; others come back with candidates to confirm via confirm_match (never guess). Returns the bet with current model P(win)/value/EV. ${UNITS} stake/statedPayout in dollars; price/boostedPrice/leg price in American odds; boostPct in percent. ${BONUS} ${FEE} Sports: nfl, ncaaf, mlb, nhl, nba, wnba, ncaab (men's college basketball, all of Division I; no player props yet), soccer, mma. Markets: moneyline (NHL includes OT/shootout; NBA and NCAAB include OT), moneyline3way (soccer), spread (incl. MLB run line and NHL puck line), total, player_prop, series_winner and series_spread (playoff series; mlb, nba, nhl, wnba), first_fg_type (nba, ncaab). ${FIRST_FG} player_prop legs: participants are the two teams, prop {type, player, team: the player's team, one of participants}. Prop types: nfl anytime_td (selection yes, no line); nba points, rebounds, assists, threes, pra (points+rebounds+assists); mlb home_runs, total_bases, hits (batters), pitcher_strikeouts, pitcher_outs (outs recorded) — all over/under with a line (e.g. selection {kind: over}, line 24.5); to hit a HR = home_runs with selection yes and no line (or over 0.5). Player props are valued from their entered price de-vigged with an assumed hold (anytime TD: 8% up to +200, 15% above; over/unders and to hit a HR: 7% up to +200, 12% above), move live with the box score, and settle from ESPN's final box score (anytime TD: rushing/receiving/return TDs count, passing TDs don't); if the player has no box score line (or did not play), the leg stays open to settle by hand with settle_bet (void if the book voided it). Series legs: selection {kind: team, team}; series_spread takes line = games won minus lost from the backed team's side (Brewers -2.5 = win the series by 3+ games, i.e. 4-0 or 4-1; +1.5 = win, or lose 3-4); eventDate = the date of any game in the series. They link to the series (ESPN season + both teams), are valued by simulating the remaining games from the current series state with per-game win probabilities (each game's own ESPN line, else a strength from the latest line or the entered price, adjusted for home/away; a game in progress uses ESPN's live win probability), and settle when the series ends. Set placedLive for bets placed during the game. Pregame, each game leg's P(win) is matched to the market's fair price for that exact line when one is known (ESPN/Odds API, else the entered price de-vigged); that adjustment fades as the game plays. Set origin on every new bet: ${ORIGIN} For a bet you recommended, also set recommendedAt (when you recommended it) and each leg's recommendedPrice (the price you quoted), so price movement before placement can be split from movement after. ${PROVENANCE}`,
+      description: `Create a tracked bet (single or parlay) from structured input and match each leg to a live event (or, for series markets, a playoff series) by sport, date (America/Chicago) and fuzzy team/fighter names. Legs with exactly one confident match are linked; others come back with candidates to confirm via confirm_match (never guess). Returns the bet with current model P(win)/value/EV. ${UNITS} stake/statedPayout in dollars; price/boostedPrice/leg price in American odds; boostPct in percent. ${BONUS} ${FEE} Sports: nfl, ncaaf, mlb, nhl, nba, wnba, ncaab (men's college basketball, all of Division I; no player props yet), soccer, mma. Markets: moneyline (NHL includes OT/shootout; NBA and NCAAB include OT), moneyline3way (soccer), spread (incl. MLB run line and NHL puck line), total, player_prop, series_winner and series_spread (playoff series; mlb, nba, nhl, wnba), first_fg_type (nba, ncaab). ${FIRST_FG} player_prop legs: participants are the two teams, prop {type, player, team: the player's team, one of participants}. Prop types: nfl anytime_td (selection yes, no line); nba points, rebounds, assists, threes, pra (points+rebounds+assists); mlb home_runs, total_bases, hits (batters), pitcher_strikeouts, pitcher_outs (outs recorded) — all over/under with a line (e.g. selection {kind: over}, line 24.5); to hit a HR = home_runs with selection yes and no line (or over 0.5). Player props are valued from their entered price de-vigged with an assumed hold (anytime TD: 8% up to +200, 15% above; over/unders and to hit a HR: 7% up to +200, 12% above), move live with the box score, and settle from ESPN's final box score (anytime TD: rushing/receiving/return TDs count, passing TDs don't); if the player has no box score line (or did not play), the leg stays open to settle by hand with settle_bet (void if the book voided it). Series legs: selection {kind: team, team}; series_spread takes line = games won minus lost from the backed team's side (Brewers -2.5 = win the series by 3+ games, i.e. 4-0 or 4-1; +1.5 = win, or lose 3-4); eventDate = the date of any game in the series. They link to the series (ESPN season + both teams), are valued by simulating the remaining games from the current series state with per-game win probabilities (each game's own ESPN line, else a strength from the latest line or the entered price, adjusted for home/away; a game in progress uses ESPN's live win probability), and settle when the series ends. Set placedLive for bets placed during the game. Pregame, each game leg's P(win) is matched to the market's fair price for that exact line when one is known (ESPN/Odds API, else the entered price de-vigged); that adjustment fades as the game plays. Set origin on every new bet: ${ORIGIN} For a bet you recommended, also set recommendedAt (when you recommended it) and each leg's recommendedPrice (the price you quoted), so price movement before placement can be split from movement after. ${FUTURE()} promoIds: the ids (from list_promos) of promos this bet uses: each is linked to the bet and set to used (resolvedAt now); an unknown id rejects the whole bet. ${PROVENANCE}`,
       inputSchema: betInputSchema,
     },
     async (input) => {
@@ -397,7 +421,10 @@ export function createMcpServer(s: Services): McpServer {
       }
       await refresh(s);
       const view = betViewById(s.db, getBet(s.db, bet.bet.id)!);
-      const pending = view.legs.filter((l) => l.match.status !== 'matched');
+      // Futures have no event to match.
+      const pending = view.legs.filter(
+        (l) => l.match.status !== 'matched' && l.market !== 'future'
+      );
       return json({
         bet: view,
         matching: pending.length
@@ -560,7 +587,7 @@ export function createMcpServer(s: Services): McpServer {
     'update_leg',
     {
       title: 'Update a leg',
-      description: `Fix one leg of a bet: its price (American odds, as placed), line (from the selection's side, e.g. -1.5; a prop or series spread line) and/or selection (kind team/over/under/draw/yes/made2/made3, and team for team, series and first_fg_type picks; must be one of the leg's two participants; a player prop keeps its prop type, player and team). Re-validated like add_bet. Then the whole bet is recomputed: prior from its own prices, P(win) at placement and now, same-game joints, and settlement if the game is final. recommendedPrice (this leg's price when Claude recommended it) and recommendedAt (the bet's recommendation time) only record the recommendation: no recompute. ${UNITS}`,
+      description: `Fix one leg of a bet: its price (American odds, as placed), line (from the selection's side, e.g. -1.5; a prop or series spread line) and/or selection (kind team/over/under/draw/yes/made2/made3, and team for team, series and first_fg_type picks; must be one of the leg's two participants; a player prop keeps its prop type, player and team). Re-validated like add_bet. Then the whole bet is recomputed: prior from its own prices, P(win) at placement and now, same-game joints, and settlement if the game is final. recommendedPrice (this leg's price when Claude recommended it) and recommendedAt (the bet's recommendation time) only record the recommendation: no recompute. A future takes price and selection {kind: yes, team: the pick's text} only. ${UNITS}`,
       inputSchema: {
         legId: z.number().int(),
         fields: z
@@ -628,7 +655,7 @@ export function createMcpServer(s: Services): McpServer {
     {
       title: 'Settle a bet by hand',
       description:
-        'Record a bet result manually (won/lost/push/void), overriding what the legs say; "open" reopens it. A single player prop bet\'s leg takes the same result. With legId, settle just that leg (e.g. a player prop in a parlay) and re-derive the bet from its legs. Bets normally settle automatically when their games go final (series legs when the series ends); player props settle from the final box score when ESPN has the player (a player with no line, or an NBA player who did not play, needs this; void if the book voided it).',
+        'Record a bet result manually (won/lost/push/void), overriding what the legs say; "open" reopens it. A single player prop bet\'s leg takes the same result. With legId, settle just that leg (e.g. a player prop in a parlay) and re-derive the bet from its legs. Bets normally settle automatically when their games go final (series legs when the series ends); player props settle from the final box score when ESPN has the player (a player with no line, or an NBA player who did not play, needs this; void if the book voided it). Futures never settle themselves: settle them here when the result is known (a single future bet\'s leg takes the same result).',
       inputSchema: {
         id: z.number().int(),
         result: z.enum(BET_STATUSES),
@@ -730,6 +757,104 @@ export function createMcpServer(s: Services): McpServer {
           ...(timing ? { timing } : {}),
         })
       )
+  );
+
+  // --- Promos: sportsbook offers in Dan's promo drawers ---------------------
+
+  const promoNow = () => s.now?.() ?? new Date();
+  const promoOut = (id: number) => {
+    const row = getPromo(s.db, id);
+    return row ? promoViews(s.db, [row], promoNow())[0]! : undefined;
+  };
+
+  server.registerTool(
+    'add_promo',
+    {
+      title: 'Add a promo',
+      description: `Record a sportsbook promo from Dan's promo drawer (profit boost token, bonus bet, early win...). Required: book, name, kind; everything else optional. Starts open unless status is given. ${PROMO_FIELDS} ${PROMO_UNITS} Returns the promo as list_promos shows it. Link it to a bet with add_bet promoIds (or update_promo addBetIds), which marks it used.`,
+      inputSchema: promoInputSchema.shape,
+    },
+    async (input) => {
+      try {
+        const row = createPromo(s.db, input, promoNow());
+        return json(promoOut(row.id));
+      } catch (e) {
+        return fail(`Invalid promo: ${(e as Error).message}`);
+      }
+    }
+  );
+
+  server.registerTool(
+    'list_promos',
+    {
+      title: 'List promos',
+      description: `Dan's sportsbook promos, soonest expiry first (no expiresAt last). First sweeps: an open promo whose expiresAt has passed and that no bet uses becomes expired. Each promo has hoursLeft (hours to expiresAt, 1 decimal; null = no known expiry: read expiryNote) and expiringSoon (open with under ${EXPIRING_SOON_HOURS} h left), plus bets [{id, label, status}] it was used on. ${PROMO_FIELDS} ${PROMO_UNITS}`,
+      inputSchema: {
+        status: z
+          .enum([...PROMO_STATUSES, 'all'])
+          .optional()
+          .describe('Default open; all = every status'),
+        book: z.string().optional().describe('e.g. FanDuel (any case)'),
+        sport: z
+          .string()
+          .optional()
+          .describe(
+            'Promos for this sport plus any-sport ones (sport null), e.g. nba'
+          ),
+        expiringWithinHours: z
+          .number()
+          .positive()
+          .optional()
+          .describe('Only promos with expiresAt within this many hours'),
+      },
+    },
+    async (f) => json(promoList(s.db, f, promoNow()))
+  );
+
+  server.registerTool(
+    'update_promo',
+    {
+      title: 'Update a promo',
+      description: `Patch any promo field, including status (used | skipped | expired stamp resolvedAt; open clears it), notes and expiresAt. Pass null to clear an optional field. addBetIds links bets that used it and sets it used (unless the same call sets status); removeBetIds unlinks. ${PROMO_FIELDS} ${PROMO_UNITS}`,
+      inputSchema: {
+        id: z.number().int(),
+        fields: promoFieldsSchema.partial().optional(),
+        addBetIds: z.array(z.number().int().positive()).optional(),
+        removeBetIds: z.array(z.number().int().positive()).optional(),
+      },
+    },
+    async ({ id, fields, addBetIds, removeBetIds }) => {
+      try {
+        const row = updatePromo(
+          s.db,
+          id,
+          {
+            ...(fields ?? {}),
+            ...(addBetIds ? { addBetIds } : {}),
+            ...(removeBetIds ? { removeBetIds } : {}),
+          },
+          promoNow()
+        );
+        return row ? json(promoOut(row.id)) : fail(`Promo ${id} not found`);
+      } catch (e) {
+        return fail((e as Error).message);
+      }
+    }
+  );
+
+  server.registerTool(
+    'remove_promo',
+    {
+      title: 'Remove a promo',
+      description:
+        'Permanently delete a promo (bets that used it are kept). For one Dan passed on, prefer update_promo status skipped. Confirm with Dan first.',
+      inputSchema: { id: z.number().int() },
+      annotations: { destructiveHint: true },
+    },
+    async ({ id }) =>
+      removePromo(s.db, id)
+        ? json({ removed: id })
+        : fail(`Promo ${id} not found`)
   );
 
   // --- Scores: games followed for their score (not bets) --------------------

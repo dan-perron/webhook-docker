@@ -24,6 +24,7 @@ const american = z
   );
 
 const dollars = z.number().positive().multipleOf(0.01);
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
 
 export const legInputSchema = z
   .object({
@@ -32,16 +33,26 @@ export const legInputSchema = z
      * Local (America/Chicago) date of the event; series markets: the date of
      * any game in the series (e.g. the next one).
      */
-    eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD'),
+    eventDate: date.optional(),
     /** The two teams/fighters, any order. */
-    participants: z.tuple([z.string().min(1), z.string().min(1)]),
+    participants: z.tuple([z.string().min(1), z.string().min(1)]).optional(),
     eventLabel: z.string().min(1).optional(),
     market: z.enum(MARKETS),
-    selection: z.object({
-      kind: z.enum(SELECTION_KINDS),
-      /** Required when kind = team: which participant is backed. */
-      team: z.string().min(1).optional(),
-    }),
+    selection: z
+      .object({
+        kind: z.enum(SELECTION_KINDS),
+        /** Required when kind = team: which participant is backed. */
+        team: z.string().min(1).optional(),
+      })
+      .optional(),
+    /** market future: what it is, the pick, and when it settles. */
+    future: z
+      .object({
+        description: z.string().min(1),
+        selection: z.string().min(1),
+        settlesOn: date,
+      })
+      .optional(),
     /** market player_prop: the prop, player and the player's team. */
     prop: z
       .object({
@@ -61,9 +72,23 @@ export const legInputSchema = z
     recommendedPrice: american.nullish(),
   })
   .superRefine((leg, ctx) => {
-    const { kind, team } = leg.selection;
     const issue = (message: string) =>
       ctx.addIssue({ code: 'custom', message });
+    if (leg.market === 'future') {
+      if (!leg.future)
+        issue('future needs future {description, selection, settlesOn}');
+      if (leg.participants || leg.selection || leg.prop || leg.line != null)
+        issue(
+          'future takes future {description, selection, settlesOn} only (no participants, selection, prop or line)'
+        );
+      return;
+    }
+    if (leg.future) issue('future is only for market future');
+    if (!leg.eventDate) issue('eventDate is required');
+    if (!leg.participants) issue('participants are required');
+    if (!leg.selection) return issue('selection is required');
+    if (!leg.participants) return;
+    const { kind, team } = leg.selection;
     if (leg.market === 'player_prop') {
       if (!leg.prop)
         return issue('player_prop needs prop {type, player, team}');
@@ -183,6 +208,8 @@ export const betInputSchema = z
     /** When Claude recommended it (ISO 8601 with offset). */
     recommendedAt: z.iso.datetime({ offset: true }).optional(),
     legs: z.array(legInputSchema).min(1),
+    /** Promos this bet uses: linked, and each set to used. */
+    promoIds: z.array(z.number().int().positive()).optional(),
   })
   .superRefine((bet, ctx) => {
     if ((bet.boostPct == null) !== (bet.boostKind == null)) {
