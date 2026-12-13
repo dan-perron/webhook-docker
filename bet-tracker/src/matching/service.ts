@@ -249,6 +249,8 @@ export async function matchLegs(
     .where(
       and(
         ne(legs.matchStatus, 'matched'),
+        // Futures have no event to match.
+        ne(legs.market, 'future'),
         legIds ? inArray(legs.id, legIds) : undefined
       )
     )

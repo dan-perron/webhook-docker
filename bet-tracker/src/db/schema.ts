@@ -5,6 +5,7 @@ import {
   real,
   sqliteTable,
   text,
+  primaryKey,
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
 import {
@@ -16,6 +17,9 @@ import {
   MARKETS,
   MATCH_STATUSES,
   PRIOR_SOURCES,
+  PROMO_BET_TYPES,
+  PROMO_KINDS,
+  PROMO_STATUSES,
   PROP_TYPES,
   SELECTION_KINDS,
   SIDES,
@@ -390,3 +394,67 @@ export const scoreAlerts = sqliteTable(
 export type FollowRow = typeof follows.$inferSelect;
 export type WatchRow = typeof watches.$inferSelect;
 export type ScoreAlertRow = typeof scoreAlerts.$inferSelect;
+
+/**
+ * A sportsbook promo (boost token, bonus bet, early win...) from a book's
+ * promo drawer. Money in cents, odds American, times ISO (UTC). Open promos
+ * whose expiresAt has passed with no linked bet are swept to expired on read
+ * (`src/db/promos.ts`).
+ */
+export const promos = sqliteTable(
+  'promos',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    book: text('book').notNull(),
+    name: text('name').notNull(),
+    // The book's own promo id (e.g. DraftKings "JG036V").
+    externalId: text('external_id'),
+    kind: text('kind', { enum: PROMO_KINDS }).notNull(),
+    boostPct: real('boost_pct'),
+    // Bonus bet face value.
+    bonusAmountCents: integer('bonus_amount_cents'),
+    betType: text('bet_type', { enum: PROMO_BET_TYPES })
+      .notNull()
+      .default('any'),
+    minLegs: integer('min_legs'),
+    // null = any sport.
+    sport: text('sport'),
+    eventScope: text('event_scope'),
+    minOdds: integer('min_odds'),
+    maxOdds: integer('max_odds'),
+    maxStakeCents: integer('max_stake_cents'),
+    feeCents: integer('fee_cents'),
+    expiresAt: text('expires_at'),
+    // Free text when the book's expiry is unknown or wrong.
+    expiryNote: text('expiry_note'),
+    status: text('status', { enum: PROMO_STATUSES }).notNull().default('open'),
+    terms: text('terms'),
+    notes: text('notes'),
+    // When it left open (used, skipped, expired).
+    resolvedAt: text('resolved_at'),
+    ...timestamps,
+  },
+  (t) => [
+    index('promos_status_idx').on(t.status),
+    index('promos_expires_idx').on(t.expiresAt),
+  ]
+);
+
+/** Promos <-> bets (a promo can cover several bets, a bet several promos). */
+export const promoBets = sqliteTable(
+  'promo_bets',
+  {
+    promoId: integer('promo_id')
+      .notNull()
+      .references(() => promos.id, { onDelete: 'cascade' }),
+    betId: integer('bet_id')
+      .notNull()
+      .references(() => bets.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.promoId, t.betId] }),
+    index('promo_bets_bet_idx').on(t.betId),
+  ]
+);
+
+export type PromoRow = typeof promos.$inferSelect;

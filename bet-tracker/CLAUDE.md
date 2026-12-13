@@ -299,6 +299,30 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
   the breakdowns count only matching legs). byOrigin's `avgClv` is still
   close vs placement P(win), not price CLV.
 
+- Futures (`market: 'future'`; `src/models/futures.ts`): leg input
+  `future {description, selection, settlesOn}` (no participants, selection,
+  eventDate or line). Stored as eventLabel = description, selectionTeam (and
+  participantA) = the pick with kind `yes`, eventDate = settlesOn,
+  participantB ''. Never matched (`matchLegs` skips them; add_bet doesn't
+  list them as needing attention), no close (`unsupported`). Valued at the
+  entered price de-vigged with `futures.hold` (default 15%, env
+  `FUTURES_HOLD`, set at startup by `createServices` via `setFutureHold`);
+  views list them in `futureLegIds` with source `entered_price`. They never
+  settle themselves: `settle_bet` (a single future's leg takes the result,
+  like props) or `legId` in a parlay. update_leg: price and the pick only.
+- Promos (`src/db/promos.ts`, `src/tracker/promoViews.ts`,
+  `src/web/promos.tsx` at `/bets/promos`): `promos` (book, kind, boost/
+  bonus, betType + minLegs, sport null = any, min/max odds, max stake in
+  cents, fee, expiresAt UTC + free-text expiryNote, status open | used |
+  skipped | expired, resolvedAt) and `promo_bets` (many-to-many, cascades
+  both ways). add_bet `promoIds` links in the bet's transaction and sets
+  each used (an unknown id rejects the bet); update_promo `addBetIds` does
+  the same unless the patch sets status. A status change stamps resolvedAt
+  (open clears it). `sweepExpiredPromos` (run by `listPromos`, i.e. on every
+  read) expires open promos past expiresAt with no linked bet, resolvedAt =
+  expiresAt. Views add `hoursLeft` (1 decimal) and `expiringSoon` (open,
+  < 6 h); bet views add `promoIds`.
+
 ## MCP
 
 - Tools live in `src/mcp/server.ts` (`createMcpServer(services)`), shared by

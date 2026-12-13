@@ -3,6 +3,7 @@ import {
   betInputSchema,
   legInputSchema,
   type BetInput,
+  type LegInput,
 } from '../domain/betInput.js';
 import {
   resolvesSide,
@@ -14,6 +15,7 @@ import {
 import { betStatus } from '../domain/value.js';
 import { sideOfTeam } from '../tracker/orientation.js';
 import type { DbOrTx } from './client.js';
+import { linkPromoBets } from './promos.js';
 import {
   bets,
   events,
@@ -30,6 +32,47 @@ export interface BetWithLegs {
 }
 
 export const toCents = (dollars: number) => Math.round(dollars * 100);
+
+/**
+ * A validated leg's descriptive columns. A future has no event: its
+ * description is the label, its pick the selection (kind yes) and its settle
+ * date the event date; participantA repeats the pick, participantB is empty.
+ */
+function legColumns(leg: LegInput) {
+  if (leg.market === 'future') {
+    const f = leg.future!;
+    return {
+      sport: leg.sport,
+      eventDate: f.settlesOn,
+      eventLabel: leg.eventLabel ?? f.description,
+      participantA: f.selection,
+      participantB: '',
+      market: leg.market,
+      propType: null,
+      playerName: null,
+      selectionKind: 'yes' as const,
+      selectionTeam: f.selection,
+      line: null,
+      priceAmerican: leg.price,
+    };
+  }
+  const [a, b] = leg.participants!;
+  return {
+    sport: leg.sport,
+    eventDate: leg.eventDate!,
+    eventLabel: leg.eventLabel ?? `${a} v ${b}`,
+    participantA: a,
+    participantB: b,
+    market: leg.market,
+    propType: leg.prop?.type ?? null,
+    playerName: leg.prop?.player ?? null,
+    selectionKind: leg.selection!.kind,
+    // A prop's team is the player's (resolves home/away when matched).
+    selectionTeam: leg.prop?.team ?? leg.selection!.team ?? null,
+    line: leg.line ?? null,
+    priceAmerican: leg.price,
+  };
+}
 
 /** Validate structured input and insert a bet with its legs (unmatched). */
 export function createBet(db: DbOrTx, input: BetInput): BetWithLegs {
@@ -70,25 +113,14 @@ export function createBet(db: DbOrTx, input: BetInput): BetWithLegs {
         .values({
           betId: bet.id,
           legIndex: i,
-          sport: leg.sport,
-          eventDate: leg.eventDate,
-          eventLabel:
-            leg.eventLabel ?? `${leg.participants[0]} v ${leg.participants[1]}`,
-          participantA: leg.participants[0],
-          participantB: leg.participants[1],
-          market: leg.market,
-          propType: leg.prop?.type ?? null,
-          playerName: leg.prop?.player ?? null,
-          selectionKind: leg.selection.kind,
-          // A prop's team is the player's (resolves home/away when matched).
-          selectionTeam: leg.prop?.team ?? leg.selection.team ?? null,
-          line: leg.line ?? null,
-          priceAmerican: leg.price,
           recommendedPrice: leg.recommendedPrice ?? null,
+          ...legColumns(leg),
         })
         .returning()
         .get()
     );
+    for (const promoId of parsed.promoIds ?? [])
+      linkPromoBets(tx, promoId, [bet.id]);
     return { bet, legs: legRows };
   });
 }
@@ -227,8 +259,9 @@ export function updateBet(
 
 /**
  * Record a result by hand (overrides what the legs say). A single bet's open
- * player prop or first field goal type leg takes the same result (they may
- * have no box score or plays to settle from), so recomputes keep it.
+ * player prop, first field goal type or future leg takes the same result
+ * (they may have no box score or plays to settle from; a future has no game
+ * at all), so recomputes keep it.
  */
 export function settleBet(
   db: DbOrTx,
@@ -255,7 +288,7 @@ export function settleBet(
         .where(
           and(
             eq(legs.betId, id),
-            inArray(legs.market, ['player_prop', 'first_fg_type'])
+            inArray(legs.market, ['player_prop', 'first_fg_type', 'future'])
           )
         )
         .get();
@@ -373,6 +406,7 @@ function matchedTeams(db: DbOrTx, leg: LegRow) {
 export function updateLeg(db: DbOrTx, legId: number, u: LegUpdate): LegRow {
   const leg = db.select().from(legs).where(eq(legs.id, legId)).get();
   if (!leg) throw new Error(`Leg ${legId} not found`);
+  if (leg.market === 'future') return updateFutureLeg(db, leg, u);
   const isProp = leg.market === 'player_prop';
   const selection = u.selection
     ? // A prop's selectionTeam is the player's team, not a pick.
@@ -407,10 +441,10 @@ export function updateLeg(db: DbOrTx, legId: number, u: LegUpdate): LegRow {
         ? u.recommendedPrice
         : leg.recommendedPrice,
   });
-  const newTeam = isProp ? leg.selectionTeam : (parsed.selection.team ?? null);
+  const parsedSelection = parsed.selection!;
+  const newTeam = isProp ? leg.selectionTeam : (parsedSelection.team ?? null);
   const selectionChanged =
-    parsed.selection.kind !== leg.selectionKind ||
-    newTeam !== leg.selectionTeam;
+    parsedSelection.kind !== leg.selectionKind || newTeam !== leg.selectionTeam;
   // Home/away of a team pick: the team's name against the matched event's
   // (or series') own home/away, re-derived on every edit so a wrong stored
   // side is fixed by restating the selection; else the other side when it
@@ -421,7 +455,7 @@ export function updateLeg(db: DbOrTx, legId: number, u: LegUpdate): LegRow {
   const byName =
     matched && newTeam ? sideOfTeam(newTeam, matched.home, matched.away) : null;
   if (
-    !resolvesSide({ market: leg.market, selectionKind: parsed.selection.kind })
+    !resolvesSide({ market: leg.market, selectionKind: parsedSelection.kind })
   )
     side = null;
   else if (byName) side = byName;
@@ -440,7 +474,7 @@ export function updateLeg(db: DbOrTx, legId: number, u: LegUpdate): LegRow {
         priceAmerican: parsed.price,
         recommendedPrice: parsed.recommendedPrice ?? null,
         line: parsed.line ?? null,
-        selectionKind: parsed.selection.kind,
+        selectionKind: parsedSelection.kind,
         selectionTeam: newTeam,
         side,
         matchStatus,
@@ -463,6 +497,51 @@ export function updateLeg(db: DbOrTx, legId: number, u: LegUpdate): LegRow {
         .where(eq(bets.id, bet.id))
         .run();
     }
+    return updated;
+  });
+}
+
+/**
+ * A future's price (and recommended price) only: it has no line, and its
+ * pick is restated with update_leg selection.team (the pick's text).
+ */
+function updateFutureLeg(db: DbOrTx, leg: LegRow, u: LegUpdate): LegRow {
+  if (u.line != null) throw new Error('A future takes no line');
+  const pick = u.selection?.team ?? leg.selectionTeam!;
+  const parsed = legInputSchema.parse({
+    sport: leg.sport,
+    market: 'future',
+    eventLabel: leg.eventLabel,
+    future: {
+      description: leg.eventLabel,
+      selection: pick,
+      settlesOn: leg.eventDate,
+    },
+    price: u.price ?? leg.priceAmerican,
+    recommendedPrice:
+      u.recommendedPrice !== undefined
+        ? u.recommendedPrice
+        : leg.recommendedPrice,
+  });
+  return db.transaction((tx) => {
+    const updated = tx
+      .update(legs)
+      .set({
+        priceAmerican: parsed.price,
+        recommendedPrice: parsed.recommendedPrice ?? null,
+        selectionTeam: pick,
+        participantA: pick,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(legs.id, leg.id))
+      .returning()
+      .get();
+    const bet = tx.select().from(bets).where(eq(bets.id, leg.betId)).get()!;
+    if (bet.betType === 'single' && bet.priceAmerican !== parsed.price)
+      tx.update(bets)
+        .set({ priceAmerican: parsed.price })
+        .where(eq(bets.id, bet.id))
+        .run();
     return updated;
   });
 }

@@ -1,3 +1,4 @@
+import { betPromoIds } from '../db/promos.js';
 import { asc, eq, inArray } from 'drizzle-orm';
 import { listBets, type BetWithLegs } from '../db/bets.js';
 import type { Db } from '../db/client.js';
@@ -59,6 +60,7 @@ const prob = (p: number | null | undefined) =>
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 export function selectionLabel(l: LegRow): string {
+  if (l.market === 'future') return `${l.selectionTeam} (future)`;
   if (l.market === 'player_prop') {
     const spec = PROP_SPECS[l.propType!];
     if (l.selectionKind === 'yes')
@@ -236,6 +238,8 @@ export interface LegView {
     clock: string | null;
     play: string;
   };
+  /** Futures: what it is, the pick and the date it settles (YYYY-MM-DD). */
+  future?: { description: string; selection: string; settlesOn: string };
   side: Side | null;
   line: number | null;
   priceAmerican: number;
@@ -390,6 +394,15 @@ function legView(
     selection: selectionLabel(l),
     ...(prop ? { prop } : {}),
     ...(firstFieldGoal ? { firstFieldGoal } : {}),
+    ...(l.market === 'future'
+      ? {
+          future: {
+            description: l.eventLabel,
+            selection: l.selectionTeam!,
+            settlesOn: l.eventDate,
+          },
+        }
+      : {}),
     side: l.side,
     line: l.line,
     priceAmerican: l.priceAmerican,
@@ -528,6 +541,10 @@ export interface BetView {
   unmatchedLegIds?: number[];
   /** Open player prop legs (present only when any). */
   propLegIds?: number[];
+  /** Open futures, valued at their entered price de-vigged (when any). */
+  futureLegIds?: number[];
+  /** Promos this bet used (when any; see list_promos). */
+  promoIds?: number[];
   /** Events with more than one leg in this bet (correlated legs). */
   sameGameEventIds: string[];
   legs: LegView[];
@@ -683,6 +700,7 @@ export function betView(
     clv: prob(close.clv),
     ...(v.unmatchedLegIds.length ? { unmatchedLegIds: v.unmatchedLegIds } : {}),
     ...(v.propLegIds.length ? { propLegIds: v.propLegIds } : {}),
+    ...(v.futureLegIds.length ? { futureLegIds: v.futureLegIds } : {}),
     sameGameEventIds: v.now.sameGameEventIds,
     legs: legs.map((l) =>
       legView(
@@ -705,11 +723,27 @@ export function betViews(
   const legRows = all.flatMap((b) => b.legs);
   const evs = eventsById(db, legRows);
   const srs = seriesById(db, legRows);
-  return all.map((b) => betView(b, evs, false, srs));
+  return withPromos(
+    db,
+    all.map((b) => betView(b, evs, false, srs))
+  );
 }
 
 export function betViewById(db: Db, b: BetWithLegs): BetView {
-  return betView(b, eventsById(db, b.legs), true, seriesById(db, b.legs));
+  return withPromos(db, [
+    betView(b, eventsById(db, b.legs), true, seriesById(db, b.legs)),
+  ])[0]!;
+}
+
+/** Add promoIds (the promos each bet used) where any. */
+function withPromos(db: Db, views: BetView[]): BetView[] {
+  const used = betPromoIds(
+    db,
+    views.map((v) => v.id)
+  );
+  return views.map((v) =>
+    used.has(v.id) ? { ...v, promoIds: used.get(v.id)! } : v
+  );
 }
 
 // --- Portfolio and exposure ---------------------------------------------------

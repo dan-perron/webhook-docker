@@ -1305,3 +1305,47 @@ summary:focus-visible {
 .perf-empty {
   margin: 8px 0 0;
 }
+
+/* Promos: sportsbook offers by expiry; under 6 h left is flagged. */
+.promo {
+  border-left: 4px solid var(--line);
+}
+.promo.expiring {
+  border-left-color: var(--warn);
+}
+.promo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+}
+.promo .label {
+  font-weight: 650;
+  font-size: 16px;
+  margin-right: 2px;
+}
+.promo .sub {
+  font-size: 13px;
+  margin-top: 2px;
+}
+.promo-left {
+  font-variant-numeric: tabular-nums;
+}
+.promo-left.soon {
+  color: var(--warn);
+  background: var(--warn-bg);
+  font-weight: 650;
+  padding: 0 6px;
+  border-radius: 6px;
+}
+.promo-status.used {
+  border-color: var(--good);
+  color: var(--good);
+}
+.promo-status.expired {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+.promo-bets {
+  margin: 6px 0 0;
+}

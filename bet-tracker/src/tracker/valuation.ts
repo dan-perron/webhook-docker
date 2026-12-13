@@ -1,6 +1,7 @@
 import type { BetRow, LegRow } from '../db/schema.js';
 import { THREE_WAY_HOLD } from '../models/prior.js';
 import { FIRST_FG_HOLD } from '../models/firstFg.js';
+import { futurePWin } from '../models/futures.js';
 import { propPregame } from '../models/props.js';
 import type { Outcome } from '../models/types.js';
 import { devigSingle } from '../odds/math.js';
@@ -39,26 +40,31 @@ export interface BetValuations {
   unmatchedLegIds: number[];
   /** Open player prop legs (valued from their entered price, de-vigged). */
   propLegIds: number[];
+  /** Open futures (no model: entered price de-vigged at the futures hold). */
+  futureLegIds: number[];
 }
 
 /** An unmatched leg has no model: its own price, de-vigged. */
 const enteredOutcome = (l: LegRow): Outcome => ({
   win:
-    l.market === 'player_prop'
-      ? propPregame(l.propType!, l.priceAmerican).p
-      : devigSingle(
-          l.priceAmerican,
-          l.market === 'moneyline3way'
-            ? THREE_WAY_HOLD
-            : l.market === 'first_fg_type'
-              ? FIRST_FG_HOLD
-              : undefined
-        ),
+    l.market === 'future'
+      ? futurePWin(l.priceAmerican)
+      : l.market === 'player_prop'
+        ? propPregame(l.propType!, l.priceAmerican).p
+        : devigSingle(
+            l.priceAmerican,
+            l.market === 'moneyline3way'
+              ? THREE_WAY_HOLD
+              : l.market === 'first_fg_type'
+                ? FIRST_FG_HOLD
+                : undefined
+          ),
   push: 0,
 });
 
 const isUnmatched = (l: LegRow) =>
   l.status === 'open' &&
+  l.market !== 'future' &&
   (l.matchStatus !== 'matched' || (!l.eventId && !l.seriesId));
 
 /** What a leg is on: legs sharing one are correlated (joint-valued). */
@@ -72,7 +78,11 @@ const withSource = (v: BetValuation, unmatched: boolean): BetValuation =>
 
 export function valueBetRow(bet: BetRow, legRows: LegRow[]): BetValuations {
   const unmatchedLegIds = legRows.filter(isUnmatched).map((l) => l.id);
-  const unmatched = new Set(unmatchedLegIds);
+  const futureLegIds = legRows
+    .filter((l) => l.market === 'future' && l.status === 'open')
+    .map((l) => l.id);
+  // Legs valued at their own price: unmatched legs and open futures.
+  const unmatched = new Set([...unmatchedLegIds, ...futureLegIds]);
   const propLegIds = legRows
     .filter((l) => l.market === 'player_prop' && l.status === 'open')
     .map((l) => l.id);
@@ -119,5 +129,6 @@ export function valueBetRow(bet: BetRow, legRows: LegRow[]): BetValuations {
     atPlacement: atPlacement && withSource(atPlacement, flagged),
     unmatchedLegIds,
     propLegIds,
+    futureLegIds,
   };
 }

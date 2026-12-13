@@ -182,6 +182,12 @@ const config = {
       },
     },
   },
+  futures: {
+    // Hold assumed when de-vigging a future's entered price (market future:
+    // no live model, valued at that price until settled by hand). Futures
+    // books are heavily juiced, so it is well above a two-way line's.
+    hold: envNumber('FUTURES_HOLD', 0.15),
+  },
   props: {
     // Hold assumed when de-vigging an anytime TD price (no "no" side posted):
     // prices up to +200, and longer prices.

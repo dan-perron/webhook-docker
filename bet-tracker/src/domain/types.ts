@@ -33,8 +33,18 @@ export const MARKETS = [
   'series_winner',
   'series_spread',
   'first_fg_type',
+  'future',
 ] as const;
 export type Market = (typeof MARKETS)[number];
+
+/**
+ * Futures (e.g. "Utah to win the CFP national championship"): no event, no
+ * live model. The leg stores description in eventLabel, the selection text in
+ * selectionTeam (kind yes) and the settle date in eventDate; it is never
+ * matched, is valued at its entered price de-vigged with the futures hold
+ * (`src/models/futures.ts`) and settles by hand with settle_bet.
+ */
+export const isFutureMarket = (m: Market) => m === 'future';
 
 /**
  * DraftKings "Quick Hits" first field goal type: is a team's first made
@@ -63,7 +73,7 @@ export const isOwnModelMarket = (m: Market) =>
 
 /** Game markets: priced by the game-state models (not props or series). */
 export const isGameMarket = (m: Market) =>
-  !isOwnModelMarket(m) && !isSeriesMarket(m);
+  !isOwnModelMarket(m) && !isSeriesMarket(m) && !isFutureMarket(m);
 
 /**
  * Player prop types (market player_prop). Each has a spec in
@@ -180,3 +190,24 @@ export type MatchStatus = (typeof MATCH_STATUSES)[number];
 
 export const GAME_STATUSES = ['pre', 'in', 'final'] as const;
 export type GameStatus = (typeof GAME_STATUSES)[number];
+
+// --- Promos: sportsbook offers in Dan's promo drawers -----------------------
+
+export const PROMO_KINDS = [
+  'profit_boost',
+  'bonus_bet',
+  'early_win',
+  'odds_boost',
+  'boost_builder',
+  'bet_and_get',
+  'choice',
+  'other',
+] as const;
+export type PromoKind = (typeof PROMO_KINDS)[number];
+
+/** Which bets a promo applies to (sgp = same-game parlay). */
+export const PROMO_BET_TYPES = ['any', 'straight', 'parlay', 'sgp'] as const;
+export type PromoBetType = (typeof PROMO_BET_TYPES)[number];
+
+export const PROMO_STATUSES = ['open', 'used', 'skipped', 'expired'] as const;
+export type PromoStatus = (typeof PROMO_STATUSES)[number];

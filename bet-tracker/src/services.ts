@@ -1,6 +1,7 @@
 import { appConfig } from './config.js';
 import type { Db } from './db/client.js';
 import { createProviders } from './gamestate/registry.js';
+import { setFutureHold } from './models/futures.js';
 import type { Services } from './mcp/server.js';
 import { OddsApiClient } from './odds/oddsApi.js';
 import { OddsPapiClient } from './odds/oddsPapi.js';
@@ -13,6 +14,7 @@ import { Tracker } from './tracker/tracker.js';
 
 /** Wire the real providers, odds client and tracker around a database. */
 export function createServices(db: Db): Services {
+  setFutureHold(appConfig.futures.hold);
   const providers = createProviders();
   const odds = new OddsApiClient(db, appConfig.oddsApi);
   // One client, so the per-endpoint cooldowns hold across closes and tools.

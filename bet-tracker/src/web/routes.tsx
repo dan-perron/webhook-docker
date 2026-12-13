@@ -40,6 +40,8 @@ import { TIMING_BUCKETS, type TimingBucket } from '../domain/timing.js';
 import { BET_SPORTS } from '../domain/types.js';
 import { calibrationReport } from '../tracker/calibration.js';
 import { SettingsContent, SettingsHeader } from './settings.js';
+import { PromosContent, PromosHeader, type PromosPage } from './promos.js';
+import { promoList } from '../tracker/promoViews.js';
 import {
   hasSession,
   startSession,
@@ -161,6 +163,25 @@ export function webRoutes(s: Services, cfg: WebConfig): Hono {
         },
         cfg.timeZone
       )
+    );
+  });
+
+  r.get('/promos', requireSession, (c) => {
+    const now = cfg.now?.() ?? new Date();
+    // The open list runs the expiry sweep first, so closed includes it.
+    const open = promoList(s.db, { status: 'open' }, now);
+    const closed = promoList(s.db, { status: 'all' }, now)
+      .filter((p) => p.status !== 'open')
+      .sort((a, b) => (b.resolvedAt ?? '').localeCompare(a.resolvedAt ?? ''));
+    const page: PromosPage = { open, closed, timeZone: viewerZone(c), now };
+    return c.html(
+      <Shell
+        title="Promos"
+        timeZone={page.timeZone}
+        summary={<PromosHeader page={page} />}
+        content={<PromosContent page={page} />}
+        wide
+      />
     );
   });
 
