@@ -119,7 +119,20 @@ describe('backfill from OddsPapi', () => {
   let calls: string[];
   let papiError: string | null;
 
+  /** /v4/account reads (unmetered usage checks), kept out of `calls`. */
+  let accountReads: number;
+  let usage: { request_count: number; request_limit: number };
+
   const papiFetch: OddsFetch = async (url) => {
+    if (url.includes('/account?')) {
+      accountReads++;
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        json: async () => ({ subscriptions: [usage] }),
+      };
+    }
     calls.push(url);
     const body = papiError
       ? { error: { code: papiError } }
@@ -260,6 +273,8 @@ describe('backfill from OddsPapi', () => {
     db = openDb(':memory:');
     calls = [];
     papiError = null;
+    accountReads = 0;
+    usage = { request_count: 17, request_limit: 250 };
   });
 
   it('re-closes a named leg over its stored close', async () => {
@@ -394,6 +409,73 @@ describe('backfill from OddsPapi', () => {
         now: '2026-11-24T02:00:00Z',
       }).papiCloses();
       expect(close(id).source).toBe('missed');
+    });
+
+    it('a final game OddsPapi does not list is missed after one lookup', async () => {
+      const id = mavsLeg(null);
+      db.update(events)
+        .set({ homeName: 'Nowhere State', awayName: 'Elsewhere Tech' })
+        .run();
+      const r = await tracker({ source: 'oddspapi' }).papiCloses();
+      expect(calls.map((u) => new URL(u).pathname)).toEqual(['/fixtures']);
+      expect(r.errors.join()).toContain('not on OddsPapi');
+      expect(close(id).source).toBe('missed');
+    });
+
+    it('a failed lookup is remembered across a restart: no second request', async () => {
+      const id = mavsLeg(null);
+      papiError = 'INTERNAL_ERROR';
+      await tracker({ source: 'oddspapi' }).papiCloses();
+      expect(calls).toHaveLength(1);
+      papiError = null;
+      calls = [];
+      // A new process (same database) inside the 6 h wait.
+      const r = await tracker({
+        source: 'oddspapi',
+        now: '2026-11-22T20:00:00Z',
+      }).papiCloses();
+      expect(calls).toEqual([]);
+      expect(r.errors.join()).toContain('waiting after a failed');
+      // After it, one more try.
+      await tracker({
+        source: 'oddspapi',
+        now: '2026-11-22T21:30:00Z',
+      }).papiCloses();
+      expect(calls.map((u) => new URL(u).pathname)).toEqual([
+        '/fixtures',
+        '/historical-odds',
+      ]);
+      expect(close(id).via).toBe('oddspapi');
+    });
+
+    it('leaves the last 25 requests of the month to check_odds', async () => {
+      const id = mavsLeg(null);
+      usage = { request_count: 230, request_limit: 250 };
+      const r = await tracker({ source: 'oddspapi' }).papiCloses();
+      expect(calls).toEqual([]);
+      expect(r.errors.join()).toContain('below the reserve of 25');
+      expect(
+        db.select().from(legs).where(eq(legs.id, id)).get()!.closeJson
+      ).toBeNull();
+    });
+
+    it('the client sends no metered request once the month is used up', async () => {
+      usage = { request_count: 250, request_limit: 250 };
+      const client = new OddsPapiClient({
+        apiKey: 'p',
+        baseUrl: 'http://papi',
+        books: ['draftkings'],
+        fetch: papiFetch,
+        sleep: async () => {},
+      });
+      await expect(
+        client.fixtures('basketball_nba', 0, 3600_000)
+      ).rejects.toThrow(/not sent: monthly quota used up \(250\/250\)/);
+      expect(calls).toEqual([]);
+      expect(accountReads).toBe(1);
+      // Historical odds are unmetered: still sent.
+      await client.historical('f1', ['draftkings']);
+      expect(calls).toHaveLength(1);
     });
 
     it('legs on games older than 4 days are left to the backfill CLI', async () => {

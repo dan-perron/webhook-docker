@@ -867,7 +867,10 @@ describe('MCP: check_odds sources and get_historical_odds', () => {
     const batch = papi.calls.filter(
       (c) => c.endpoint === 'odds-by-tournaments'
     );
+    // Usage is read (unmetered) before the first metered call, then again
+    // after spending.
     expect(papi.calls.map((c) => c.endpoint)).toEqual([
+      'account',
       'odds-by-tournaments',
       'odds-by-tournaments',
       'account',

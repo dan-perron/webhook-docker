@@ -41,6 +41,7 @@ export const appConfig = {
       quotaFloor: config.get<number>('oddsApi.clv.quotaFloor'),
       historical: config.get<boolean>('oddsApi.clv.historical'),
       source: config.get<'oddsapi' | 'oddspapi'>('oddsApi.clv.source'),
+      papiReserve: config.get<number>('oddsApi.clv.papiReserve'),
     },
   },
   oddsPapi: {

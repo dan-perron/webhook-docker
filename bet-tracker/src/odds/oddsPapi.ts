@@ -457,6 +457,7 @@ export class OddsPapiClient {
       this.opts.sleep ??
       ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
     const cacheKey = `${endpoint}?${new URLSearchParams(params)}`;
+    if (!UNMETERED.has(endpoint)) await this.assertQuotaLeft(endpoint);
     for (let attempt = 0; ; attempt++) {
       const wait =
         (this.last.get(endpoint) ?? -Infinity) +
@@ -499,6 +500,8 @@ export class OddsPapiClient {
         await sleep((body?.error?.retryMs ?? 1000) + 100);
         continue;
       }
+      if (code === 'REQUEST_LIMIT_EXCEEDED' && !UNMETERED.has(endpoint))
+        await this.readUsage();
       if (!res.ok || code)
         throw new Error(
           `OddsPapi ${endpoint} -> HTTP ${res.status}${code ? ` ${code}` : ''}`
@@ -506,6 +509,39 @@ export class OddsPapiClient {
       const etag = res.headers.get('etag');
       if (etag) this.etags.set(cacheKey, { etag, body });
       return body as T;
+    }
+  }
+
+  /**
+   * Refuse a metered call when the month's requests are spent: OddsPapi
+   * still counts a call it refuses with REQUEST_LIMIT_EXCEEDED, so sending
+   * one anyway only digs deeper. Usage is re-read (unmetered) when unknown
+   * or over 10 minutes old, so a monthly reset is noticed.
+   */
+  private async assertQuotaLeft(endpoint: string): Promise<void> {
+    const stale =
+      !this.usage.updatedAt ||
+      this.now() - Date.parse(this.usage.updatedAt) > 10 * 60_000;
+    if (stale) await this.readUsage();
+    const { used, limit, sentSinceRead } = this.usage;
+    if (used != null && limit != null && used + sentSinceRead >= limit)
+      throw new Error(
+        `OddsPapi ${endpoint} -> not sent: monthly quota used up (${used + sentSinceRead}/${limit})`
+      );
+  }
+
+  /** Re-read usage from /v4/account (unmetered). Never throws. */
+  private async readUsage(): Promise<void> {
+    try {
+      const q = await this.quota();
+      this.usage = {
+        used: q?.used ?? null,
+        limit: q?.limit ?? null,
+        sentSinceRead: 0,
+        updatedAt: new Date(this.now()).toISOString(),
+      };
+    } catch {
+      // Keep the last known usage.
     }
   }
 
@@ -527,19 +563,7 @@ export class OddsPapiClient {
     const stale =
       !this.usage.updatedAt ||
       this.now() - Date.parse(this.usage.updatedAt) > 10 * 60_000;
-    if (this.usage.sentSinceRead > 0 || stale) {
-      try {
-        const q = await this.quota();
-        this.usage = {
-          used: q?.used ?? null,
-          limit: q?.limit ?? null,
-          sentSinceRead: 0,
-          updatedAt: new Date(this.now()).toISOString(),
-        };
-      } catch {
-        // Keep the last known usage.
-      }
-    }
+    if (this.usage.sentSinceRead > 0 || stale) await this.readUsage();
     return { ...this.usage };
   }
 

@@ -145,6 +145,11 @@ export interface TrackerOptions {
     retrySeconds: number;
     quotaFloor: number;
     /**
+     * OddsPapi requests to leave for check_odds: below this many left in the
+     * month, papiCloses makes no fixtures lookups. Default 25.
+     */
+    papiReserve?: number;
+    /**
      * Use Odds API historical odds (paid plans; 10x a live call) for a game
      * that started before its snapshot. Off = those legs are `missed`.
      */
@@ -328,7 +333,6 @@ export class Tracker extends EventEmitter {
   /** The running OddsPapi close pass, if any (it outlives a tick). */
   private papiTask: Promise<void> | null = null;
   /** Sport-days whose OddsPapi fixtures were looked up, and when. */
-  private readonly papiLookedUp = new Map<string, number>();
   /** Team shooting keys this process tried to fetch (success or not). */
   private readonly shootingTried = new Set<string>();
   /** The month the quota floor was last logged, so it logs once. */
@@ -946,21 +950,68 @@ export class Tracker extends EventEmitter {
     }
     try {
       let link = storedFixture(this.db, e.id);
-      const day = `${key}|${new Date(start).toISOString().slice(0, 10)}`;
-      const looked = this.papiLookedUp.get(day);
-      if (!link && (looked == null || now.getTime() - looked > 6 * 3600_000)) {
-        this.papiLookedUp.set(day, now.getTime());
-        const list = await papi.fixtures(
-          key,
-          start - 12 * 3600_000,
-          start + 12 * 3600_000
-        );
+      if (!link) {
+        const t = now.getTime();
+        const lookups = papiLookups(this.db, key, t);
+        const covers = (l: PapiLookup) => l.from <= start && start <= l.to;
+        // A lookup made after the start already listed this game if
+        // OddsPapi has it: asking again would only spend another request.
+        if (lookups.some((l) => l.ok && covers(l) && l.at >= start)) {
+          missed(cs);
+          this.clvTries.delete(tryId);
+          return result;
+        }
+        if (
+          lookups.some((l) => !l.ok && covers(l) && t - l.at < 6 * 3600_000)
+        ) {
+          failed('waiting after a failed OddsPapi fixtures lookup');
+          return result;
+        }
+        const window = {
+          from: start - 12 * 3600_000,
+          to: start + 12 * 3600_000,
+        };
+        const reserve = clv.papiReserve ?? 25;
+        const usage = await papi.usageNow();
+        if (
+          usage.used != null &&
+          usage.limit != null &&
+          usage.limit - usage.used - usage.sentSinceRead < reserve
+        ) {
+          savePapiLookups(this.db, key, [
+            ...lookups,
+            { ...window, at: t, ok: false },
+          ]);
+          failed(
+            `OddsPapi ${usage.limit - usage.used - usage.sentSinceRead} requests left, below the reserve of ${reserve}: no fixtures lookup`
+          );
+          return result;
+        }
+        let list: Awaited<ReturnType<OddsPapiClient['fixtures']>>;
+        try {
+          list = await papi.fixtures(key, window.from, window.to);
+        } catch (err) {
+          savePapiLookups(this.db, key, [
+            ...lookups,
+            { ...window, at: t, ok: false },
+          ]);
+          throw err;
+        }
+        savePapiLookups(this.db, key, [
+          ...lookups,
+          { ...window, at: t, ok: true },
+        ]);
         for (const f of list) linkFixture(this.db, key, f);
         link = storedFixture(this.db, e.id);
-      }
-      if (!link) {
-        failed('no OddsPapi fixture');
-        return result;
+        if (!link) {
+          // Final and not listed: OddsPapi doesn't carry this game.
+          missed(cs);
+          this.clvTries.delete(tryId);
+          result.errors.push(
+            `clv oddspapi ${e.awayName} @ ${e.homeName}: not on OddsPapi, missed`
+          );
+          return result;
+        }
       }
       const asOf = start - clv.leadMinutes * 60_000;
       const [p1, p2] = link.homeIsFirst
@@ -2609,4 +2660,38 @@ export class Tracker extends EventEmitter {
       })
       .run();
   }
+}
+
+/** One CLV fixtures lookup (`papiCloses`): its window, when, and whether it worked. */
+interface PapiLookup {
+  from: number;
+  to: number;
+  at: number;
+  ok: boolean;
+}
+
+const PAPI_LOOKUPS_KEY = (sportKey: string) =>
+  `oddspapi_clv_lookups:${sportKey}`;
+
+/**
+ * The sport's recent CLV fixtures lookups, kept in meta so a restart doesn't
+ * spend them again (lookups older than 4 days are dropped: papiCloses never
+ * reaches back that far).
+ */
+function papiLookups(db: Db, sportKey: string, now: number): PapiLookup[] {
+  const row = db
+    .select()
+    .from(meta)
+    .where(eq(meta.key, PAPI_LOOKUPS_KEY(sportKey)))
+    .get();
+  const list = row ? (JSON.parse(row.value) as PapiLookup[]) : [];
+  return list.filter((l) => now - l.at < 4 * 24 * 3600_000);
+}
+
+function savePapiLookups(db: Db, sportKey: string, list: PapiLookup[]) {
+  const value = JSON.stringify(list);
+  db.insert(meta)
+    .values({ key: PAPI_LOOKUPS_KEY(sportKey), value })
+    .onConflictDoUpdate({ target: meta.key, set: { value } })
+    .run();
 }
