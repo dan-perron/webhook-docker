@@ -256,7 +256,13 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
   requests/month; only the fixtures lookup counts, 1 per window). The
   client refuses (unsent) any metered call once `/v4/account` (unmetered,
   read when unknown or 10+ min old, and after a REQUEST_LIMIT_EXCEEDED)
-  shows the month used up: OddsPapi still counts the calls it refuses. Fixture by
+  shows the month used up: OddsPapi still counts the calls it refuses.
+  Every metered request is logged (`oddspapi: 1 request [purpose] ...`) and
+  tallied per UTC month in meta (`oddspapi_spend:<YYYY-MM>`;
+  `src/odds/papiSpend.ts`); the purpose comes from `withPapiPurpose`
+  around the work (check_odds, get_historical_odds, clv close, clv
+  backfill; else `unlabeled`). Report: `node built/odds/papiSpendCli.js
+  [YYYY-MM] [--recent]`. Fixture by
   tournament (NBA 132, WNBA 486, NFL 31, MLB 109, NHL 234) or, for college,
   sport + an NCAA (men's) tournament slug; names matched either way round.
   Historical odds: 3 books per call, 5 s apart (US books, `oddsPapi.books`).

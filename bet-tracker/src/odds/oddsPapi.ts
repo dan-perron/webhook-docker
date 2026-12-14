@@ -1,6 +1,7 @@
 import type { Sport } from '../domain/types.js';
 import { nameScore, teamAliases } from '../matching/match.js';
 import { decimalToAmerican } from './math.js';
+import { papiPurpose, type PapiSpend } from './papiSpend.js';
 import markets from './data/oddspapi-markets.json' with { type: 'json' };
 import type {
   OddsBookmaker,
@@ -417,8 +418,30 @@ export class OddsPapiClient {
       now?: () => number;
       sleep?: (ms: number) => Promise<void>;
       timeoutMs?: number;
+      /** Told of every metered request sent (papiSpend.recordPapiSpend). */
+      onMetered?: (s: PapiSpend) => void;
     }
   ) {}
+
+  private metered(
+    endpoint: string,
+    params: Record<string, string>,
+    status: number | null,
+    code?: string
+  ) {
+    try {
+      this.opts.onMetered?.({
+        at: new Date(this.now()).toISOString(),
+        endpoint,
+        params,
+        purpose: papiPurpose(),
+        status,
+        ...(code ? { code } : {}),
+      });
+    } catch {
+      // Reporting never breaks a call.
+    }
+  }
 
   get books(): string[] {
     return this.opts.books;
@@ -482,6 +505,7 @@ export class OddsPapiClient {
           }
         );
       } catch (e) {
+        if (!UNMETERED.has(endpoint)) this.metered(endpoint, params, null);
         // Never echo the URL: it carries the key.
         const name = (e as Error).name;
         throw new Error(
@@ -492,10 +516,15 @@ export class OddsPapiClient {
         this.usage.sentSinceRead++;
         this.meteredSent++;
       }
-      if (res.status === 304 && tagged) return tagged.body as T;
+      if (res.status === 304 && tagged) {
+        if (!UNMETERED.has(endpoint)) this.metered(endpoint, params, 304);
+        return tagged.body as T;
+      }
       const body = (await res.json().catch(() => null)) as
         (T & { error?: { code?: string; retryMs?: number } }) | null;
       const code = body?.error?.code;
+      if (!UNMETERED.has(endpoint))
+        this.metered(endpoint, params, res.status, code);
       if (code === 'RATE_LIMITED' && attempt < 2) {
         await sleep((body?.error?.retryMs ?? 1000) + 100);
         continue;
