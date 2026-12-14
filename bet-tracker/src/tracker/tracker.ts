@@ -115,6 +115,7 @@ import {
   toOddsEvent,
   type OddsPapiClient,
 } from '../odds/oddsPapi.js';
+import { withPapiPurpose } from '../odds/papiSpend.js';
 import { linkFixture, storedFixture } from '../odds/provider.js';
 
 export interface TrackerOptions {
@@ -989,7 +990,10 @@ export class Tracker extends EventEmitter {
         }
         let list: Awaited<ReturnType<OddsPapiClient['fixtures']>>;
         try {
-          list = await papi.fixtures(key, window.from, window.to);
+          list = await withPapiPurpose(
+            `clv close: ${e.awayName} @ ${e.homeName}`,
+            () => papi.fixtures(key, window.from, window.to)
+          );
         } catch (err) {
           savePapiLookups(this.db, key, [
             ...lookups,
@@ -1238,12 +1242,14 @@ export class Tracker extends EventEmitter {
     opts: { replace?: boolean } = {}
   ): Promise<number> {
     const asOf = w.start - clv.leadMinutes * 60_000;
-    const found = await papi.historicalWindow({
-      sportKey: w.key,
-      markets: w.markets,
-      events: w.items.map((i) => i.e),
-      asOf,
-    });
+    const found = await withPapiPurpose(`clv backfill: ${w.key}`, () =>
+      papi.historicalWindow({
+        sportKey: w.key,
+        markets: w.markets,
+        events: w.items.map((i) => i.e),
+        asOf,
+      })
+    );
     const at = new Date(asOf).toISOString();
     const { closes } = this.resolveCloses(
       w.items,

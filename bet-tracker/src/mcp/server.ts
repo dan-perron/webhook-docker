@@ -1,4 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { withPapiPurpose } from '../odds/papiSpend.js';
 import { z } from 'zod';
 import {
   createBet,
@@ -191,84 +192,93 @@ export function createMcpServer(s: Services): McpServer {
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    async (a) => {
-      const source = a.source ?? 'oddsapi';
-      let key: string;
-      try {
-        key = sportKey(a.sport, a.league);
-      } catch (e) {
-        return fail((e as Error).message);
-      }
-      if (source === 'oddsapi') {
-        if (a.markets?.includes('player_prop'))
-          return fail(
-            'player_prop odds come from OddsPapi: call with source "oddspapi" or "both".'
-          );
-        return oddsApiOnly(key, a);
-      }
-      const markets = (a.markets ?? [...ODDS_MARKETS]) as NormMarket[];
-      const warnings: string[] = [];
-      const req = {
-        sportKey: key,
-        markets,
-        ...(a.books ? { books: a.books } : {}),
-        ...(a.teams_or_event ? { filter: a.teams_or_event } : {}),
-        ...(a.player ? { player: a.player } : {}),
-      };
-      const papiProblem = !s.papi?.client.configured
-        ? 'ODDSPAPI_KEY is not configured on the server'
-        : !PAPI_COVERED.includes(key)
-          ? `OddsPapi does not cover ${key} (it covers ${PAPI_COVERED.join(', ')})`
-          : null;
-      if (source === 'oddspapi' && papiProblem) return fail(`${papiProblem}.`);
-      const useOddsApi = source === 'both' && s.odds.configured;
-      if (source === 'both' && !s.odds.configured)
-        warnings.push('oddsapi: ODDS_API_KEY is not configured');
-      const prepared: PreparedCall[] = [];
-      if (useOddsApi)
-        prepared.push(await new OddsApiProvider(s.odds).prepare(req));
-      if (papiProblem) warnings.push(`oddspapi: ${papiProblem}`);
-      else
-        try {
-          prepared.push(await s.papi!.provider.prepare(req));
-        } catch (e) {
-          if (source === 'oddspapi') return fail((e as Error).message);
-          warnings.push(
-            `oddspapi: ${(e as Error).message}; showing Odds API data only`
-          );
-        }
-      const over = prepared.filter((p) => p.cost > s.confirmAboveCost);
-      if (over.length && !a.confirm)
-        return json({
-          requiresConfirmation: true,
-          cost: Object.fromEntries(prepared.map((p) => [p.provider, p.cost])),
-          message: `This call costs ${prepared.map((p) => `${p.cost} ${p.provider === 'oddsapi' ? 'Odds API' : 'OddsPapi'} requests`).join(' + ')}. Call again with confirm: true to proceed${a.teams_or_event ? '' : ', or filter with teams_or_event'}.`,
-        });
-      const results: ProviderResult[] = [];
-      for (const p of prepared) {
-        try {
-          const r = await p.run();
-          results.push(r);
-          warnings.push(...r.warnings);
-        } catch (e) {
-          if (source === 'oddspapi' || p.provider === 'oddsapi')
+    async (a) =>
+      withPapiPurpose(
+        `check_odds: ${a.sport}${a.teams_or_event ? ` ${a.teams_or_event}` : ''}`,
+        async () => {
+          const source = a.source ?? 'oddsapi';
+          let key: string;
+          try {
+            key = sportKey(a.sport, a.league);
+          } catch (e) {
             return fail((e as Error).message);
-          warnings.push(
-            `oddspapi: ${(e as Error).message}; showing Odds API data only`
-          );
+          }
+          if (source === 'oddsapi') {
+            if (a.markets?.includes('player_prop'))
+              return fail(
+                'player_prop odds come from OddsPapi: call with source "oddspapi" or "both".'
+              );
+            return oddsApiOnly(key, a);
+          }
+          const markets = (a.markets ?? [...ODDS_MARKETS]) as NormMarket[];
+          const warnings: string[] = [];
+          const req = {
+            sportKey: key,
+            markets,
+            ...(a.books ? { books: a.books } : {}),
+            ...(a.teams_or_event ? { filter: a.teams_or_event } : {}),
+            ...(a.player ? { player: a.player } : {}),
+          };
+          const papiProblem = !s.papi?.client.configured
+            ? 'ODDSPAPI_KEY is not configured on the server'
+            : !PAPI_COVERED.includes(key)
+              ? `OddsPapi does not cover ${key} (it covers ${PAPI_COVERED.join(', ')})`
+              : null;
+          if (source === 'oddspapi' && papiProblem)
+            return fail(`${papiProblem}.`);
+          const useOddsApi = source === 'both' && s.odds.configured;
+          if (source === 'both' && !s.odds.configured)
+            warnings.push('oddsapi: ODDS_API_KEY is not configured');
+          const prepared: PreparedCall[] = [];
+          if (useOddsApi)
+            prepared.push(await new OddsApiProvider(s.odds).prepare(req));
+          if (papiProblem) warnings.push(`oddspapi: ${papiProblem}`);
+          else
+            try {
+              prepared.push(await s.papi!.provider.prepare(req));
+            } catch (e) {
+              if (source === 'oddspapi') return fail((e as Error).message);
+              warnings.push(
+                `oddspapi: ${(e as Error).message}; showing Odds API data only`
+              );
+            }
+          const over = prepared.filter((p) => p.cost > s.confirmAboveCost);
+          if (over.length && !a.confirm)
+            return json({
+              requiresConfirmation: true,
+              cost: Object.fromEntries(
+                prepared.map((p) => [p.provider, p.cost])
+              ),
+              message: `This call costs ${prepared.map((p) => `${p.cost} ${p.provider === 'oddsapi' ? 'Odds API' : 'OddsPapi'} requests`).join(' + ')}. Call again with confirm: true to proceed${a.teams_or_event ? '' : ', or filter with teams_or_event'}.`,
+            });
+          const results: ProviderResult[] = [];
+          for (const p of prepared) {
+            try {
+              const r = await p.run();
+              results.push(r);
+              warnings.push(...r.warnings);
+            } catch (e) {
+              if (source === 'oddspapi' || p.provider === 'oddsapi')
+                return fail((e as Error).message);
+              warnings.push(
+                `oddspapi: ${(e as Error).message}; showing Odds API data only`
+              );
+            }
+          }
+          const merged = mergeEvents(results.map((r) => r.events));
+          return json({
+            source,
+            sportKey: key,
+            cost: Object.fromEntries(results.map((r) => [r.provider, r.cost])),
+            quota: Object.fromEntries(
+              results.map((r) => [r.provider, r.quota])
+            ),
+            ...(warnings.length ? { warnings } : {}),
+            eventCount: merged.length,
+            events: merged.map(mergedView),
+          });
         }
-      }
-      const merged = mergeEvents(results.map((r) => r.events));
-      return json({
-        source,
-        sportKey: key,
-        cost: Object.fromEntries(results.map((r) => [r.provider, r.cost])),
-        quota: Object.fromEntries(results.map((r) => [r.provider, r.quota])),
-        ...(warnings.length ? { warnings } : {}),
-        eventCount: merged.length,
-        events: merged.map(mergedView),
-      });
-    }
+      )
   );
 
   /** check_odds with source oddsapi: exactly what it returned before. */
@@ -343,55 +353,61 @@ export function createMcpServer(s: Services): McpServer {
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    async (a) => {
-      const papi = s.papi;
-      if (!papi?.client.configured)
-        return fail('ODDSPAPI_KEY is not configured on the server.');
-      try {
-        const target = await findFixtureFor(s.db, papi.client, a);
-        const books = (
-          a.books?.length ? a.books : ['pinnacle', 'draftkings', 'fanduel']
-        ).map(papiSlug);
-        const { byId } = await papi.lookups.markets();
-        const hist = await papi.client.historical(
-          target.fixture.fixtureId,
-          books
-        );
-        const market = a.market ?? 'h2h';
-        const out = summarizeHistory(hist, byId, {
-          fixture: target.fixture,
-          homeIsFirst: target.homeIsFirst,
-          sportId: target.sportId,
-          market,
-          ...(a.line != null ? { line: a.line } : {}),
-          ...(target.betAt ? { betAt: target.betAt } : {}),
-          ...(a.includeHistory ? { includeHistory: true } : {}),
-        });
-        const missing = books
-          .map((b) => b)
-          .filter((b) => !hist.bookmakers?.[b]);
-        return json({
-          fixtureId: target.fixture.fixtureId,
-          ...(target.eventId ? { eventId: target.eventId } : {}),
-          start: new Date(Date.parse(target.fixture.startTime)).toISOString(),
-          home: target.homeIsFirst
-            ? target.fixture.participant1Name
-            : target.fixture.participant2Name,
-          away: target.homeIsFirst
-            ? target.fixture.participant2Name
-            : target.fixture.participant1Name,
-          market,
-          ...(target.leg ? { leg: target.leg } : {}),
-          books: out,
-          ...(missing.length
-            ? { warnings: [`no history from ${missing.join(', ')}`] }
-            : {}),
-          quota: quotaView(await papi.client.usageNow()),
-        });
-      } catch (e) {
-        return fail((e as Error).message);
-      }
-    }
+    async (a) =>
+      withPapiPurpose(
+        `get_historical_odds: ${a.legId != null ? `leg ${a.legId}` : (a.eventId ?? a.fixtureId ?? '')}`,
+        async () => {
+          const papi = s.papi;
+          if (!papi?.client.configured)
+            return fail('ODDSPAPI_KEY is not configured on the server.');
+          try {
+            const target = await findFixtureFor(s.db, papi.client, a);
+            const books = (
+              a.books?.length ? a.books : ['pinnacle', 'draftkings', 'fanduel']
+            ).map(papiSlug);
+            const { byId } = await papi.lookups.markets();
+            const hist = await papi.client.historical(
+              target.fixture.fixtureId,
+              books
+            );
+            const market = a.market ?? 'h2h';
+            const out = summarizeHistory(hist, byId, {
+              fixture: target.fixture,
+              homeIsFirst: target.homeIsFirst,
+              sportId: target.sportId,
+              market,
+              ...(a.line != null ? { line: a.line } : {}),
+              ...(target.betAt ? { betAt: target.betAt } : {}),
+              ...(a.includeHistory ? { includeHistory: true } : {}),
+            });
+            const missing = books
+              .map((b) => b)
+              .filter((b) => !hist.bookmakers?.[b]);
+            return json({
+              fixtureId: target.fixture.fixtureId,
+              ...(target.eventId ? { eventId: target.eventId } : {}),
+              start: new Date(
+                Date.parse(target.fixture.startTime)
+              ).toISOString(),
+              home: target.homeIsFirst
+                ? target.fixture.participant1Name
+                : target.fixture.participant2Name,
+              away: target.homeIsFirst
+                ? target.fixture.participant2Name
+                : target.fixture.participant1Name,
+              market,
+              ...(target.leg ? { leg: target.leg } : {}),
+              books: out,
+              ...(missing.length
+                ? { warnings: [`no history from ${missing.join(', ')}`] }
+                : {}),
+              quota: quotaView(await papi.client.usageNow()),
+            });
+          } catch (e) {
+            return fail((e as Error).message);
+          }
+        }
+      )
   );
 
   server.registerTool(

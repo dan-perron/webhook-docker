@@ -6,6 +6,7 @@ import type { Services } from './mcp/server.js';
 import { OddsApiClient } from './odds/oddsApi.js';
 import { OddsPapiClient } from './odds/oddsPapi.js';
 import { PapiLookups } from './odds/papiLookups.js';
+import { recordPapiSpend } from './odds/papiSpend.js';
 import { OddsPapiProvider } from './odds/provider.js';
 import { NtfyNotifier } from './scores/ntfy.js';
 import { ScoreService } from './scores/service.js';
@@ -18,7 +19,10 @@ export function createServices(db: Db): Services {
   const providers = createProviders();
   const odds = new OddsApiClient(db, appConfig.oddsApi);
   // One client, so the per-endpoint cooldowns hold across closes and tools.
-  const papiClient = new OddsPapiClient(appConfig.oddsPapi);
+  const papiClient = new OddsPapiClient({
+    ...appConfig.oddsPapi,
+    onMetered: (spend) => recordPapiSpend(db, spend),
+  });
   const papiLookups = new PapiLookups(db, papiClient);
   const tracker = new Tracker(db, providers, {
     params: appConfig.models,
