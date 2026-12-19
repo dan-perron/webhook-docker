@@ -36,6 +36,18 @@ yarn lint:check && yarn format:check
   bet-tracker's `r.all('/mcp', ...)`), add `name=url` to `MCP_BACKENDS` and its
   `MCP_TOKEN_<NAME>` line in `docker-compose.yml`. Pick tool names that cannot
   clash with other apps.
+- `MCP_TOOLS_<NAME>` (optional, comma-separated) is an allowlist: only those
+  tools of that backend are listed, and calls to any other one get "Unknown
+  tool". Use it for backends we don't write. In `<NAME>`, non-alphanumerics
+  become `_`.
+- `homeassistant` is Home Assistant's built-in MCP Server
+  (`http://host.docker.internal:8123/api/mcp`; HA runs on the host network).
+  The integration is set to the Assist API only. The token is a long-lived
+  token named `mcp-gateway` on Dan's user (`HA_MCP_TOKEN` in `.env`). HA
+  offers a tool for every script and entity exposed to Assist (sirens
+  included), so `MCP_TOOLS_HOMEASSISTANT` passes on only what is listed,
+  currently `script__pause_ad_blocking` and `script__resume_ad_blocking`. To
+  add one, expose it to Assist in HA, then add its tool name there.
 
 ## OAuth
 

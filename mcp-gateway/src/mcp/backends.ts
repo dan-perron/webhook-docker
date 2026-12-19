@@ -8,6 +8,11 @@ export interface Backend {
   url: string;
   /** Bearer token the backend's /mcp accepts. */
   token: string;
+  /**
+   * When set, only these of the backend's tools are listed or callable;
+   * the rest are dropped silently.
+   */
+  tools?: string[];
 }
 
 interface Discovered {
@@ -102,6 +107,7 @@ export class BackendPool {
         return;
       }
       for (const t of r.value.tools) {
+        if (b.tools && !b.tools.includes(t.name)) continue;
         const owner = owners.get(t.name);
         if (owner) {
           const msg = `${b.name}: tool ${t.name} already provided by ${owner.name}; skipped`;

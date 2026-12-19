@@ -96,9 +96,9 @@ beforeAll(async () => {
   db = await testDb();
 });
 
-function gateway(now = () => 0) {
+function gateway(now = () => 0, backends = BACKENDS) {
   const logs: string[] = [];
-  const pool = new BackendPool(BACKENDS, {
+  const pool = new BackendPool(backends, {
     cacheSeconds: 60,
     fetch: fakeFetch,
     now,
@@ -243,5 +243,25 @@ describe('gateway', () => {
       arguments: { title: 'Soup' },
     });
     expect(text(r)).toBe('added Soup');
+  });
+
+  it("a tools allowlist hides and refuses the backend's other tools", async () => {
+    const { rpc, logs } = gateway(
+      () => 0,
+      [BACKENDS[0]!, { ...BACKENDS[1]!, tools: ['shared_name'] }]
+    );
+    const { tools } = await rpc('tools/list');
+    expect(tools.map((t: { name: string }) => t.name).sort()).toEqual([
+      'list_bets',
+      'shared_name',
+    ]);
+    // add_recipe is filtered, not a clash, so nothing is logged for it.
+    expect(logs.join('\n')).not.toContain('add_recipe');
+    const r = await rpc('tools/call', {
+      name: 'add_recipe',
+      arguments: { title: 'Chili' },
+    });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toBe('Unknown tool: add_recipe');
   });
 });
