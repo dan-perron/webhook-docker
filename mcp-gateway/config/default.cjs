@@ -8,7 +8,10 @@ function normalizeBasePath(value) {
 /**
  * Backends from MCP_BACKENDS: comma-separated `name=url`, e.g.
  * "bets=http://bet-tracker:3003/bets/mcp,recipes=http://recipes:3004/recipes/mcp".
- * Each backend's bearer token comes from MCP_TOKEN_<NAME> (upper-cased).
+ * Each backend's bearer token comes from MCP_TOKEN_<NAME> (upper-cased), and
+ * MCP_TOOLS_<NAME>, when set, is a comma-separated allowlist of the tools the
+ * gateway passes on from that backend (for backends we don't write, such as
+ * Home Assistant, whose MCP server offers more than the connector should).
  */
 function backends(raw) {
   return (raw || '')
@@ -20,10 +23,16 @@ function backends(raw) {
       if (i < 1)
         throw new Error(`MCP_BACKENDS entry "${entry}" is not name=url`);
       const name = entry.slice(0, i).trim();
+      const key = name.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+      const tools = (process.env[`MCP_TOOLS_${key}`] || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
       return {
         name,
         url: entry.slice(i + 1).trim(),
-        token: process.env[`MCP_TOKEN_${name.toUpperCase()}`] || '',
+        token: process.env[`MCP_TOKEN_${key}`] || '',
+        ...(tools.length ? { tools } : {}),
       };
     });
 }

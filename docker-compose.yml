@@ -134,11 +134,19 @@ services:
       - PUBLIC_ORIGIN=${MCP_PUBLIC_ORIGIN:-https://djperron.com}
       # name=url pairs on this stack's network; each backend's bearer token is
       # MCP_TOKEN_<NAME>.
-      - MCP_BACKENDS=bets=http://bet-tracker:3003/bets/mcp,recipes=http://recipes:3004/recipes/mcp,training=http://training:3006/training/mcp,health=http://health:3007/health/mcp
+      - MCP_BACKENDS=bets=http://bet-tracker:3003/bets/mcp,recipes=http://recipes:3004/recipes/mcp,training=http://training:3006/training/mcp,health=http://health:3007/health/mcp,homeassistant=http://host.docker.internal:8123/api/mcp
       - MCP_TOKEN_BETS=${BET_APP_TOKEN}
       - MCP_TOKEN_RECIPES=${RECIPES_APP_TOKEN}
       - MCP_TOKEN_TRAINING=${MCP_APP_TOKEN}
       - MCP_TOKEN_HEALTH=${MCP_APP_TOKEN}
+      # Home Assistant's built-in MCP Server (host network; Assist API only).
+      # Its token is a long-lived token named mcp-gateway on Dan's HA user.
+      # Only the tools listed here reach the connector; HA offers far more
+      # (turning on anything exposed to Assist, sirens included).
+      - MCP_TOKEN_HOMEASSISTANT=${HA_MCP_TOKEN:-}
+      - MCP_TOOLS_HOMEASSISTANT=script__pause_ad_blocking,script__resume_ad_blocking
+    extra_hosts:
+      - host.docker.internal:host-gateway
     ports:
       - 3005:3005
     restart: unless-stopped
