@@ -207,7 +207,10 @@
       ])
     );
     const { summary, content } = JSON.parse(e.data);
+    // The filter row scrolls sideways on phones.
+    const filtersAt = document.getElementById('nav-extra')?.scrollLeft;
     document.getElementById('summary').innerHTML = summary;
+    if (filtersAt) document.getElementById('nav-extra')?.scrollTo(filtersAt, 0);
     document.getElementById('content').innerHTML = content;
     for (const el of document.querySelectorAll('details[id]')) {
       if (detailsState.has(el.id)) el.open = detailsState.get(el.id);

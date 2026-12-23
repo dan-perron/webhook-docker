@@ -61,7 +61,8 @@ body {
   color: var(--muted);
 }
 
-/* Header with totals; sticks so totals stay visible while scrolling. */
+/* Header with totals; sticks so totals stay visible while scrolling (on
+   phones only the tab row does: see the end of this file). */
 #summary {
   position: sticky;
   top: 0;
@@ -989,16 +990,6 @@ summary:focus-visible {
   color: var(--muted);
   text-decoration: none;
 }
-/* Bets/History: filters and toggles share the row with Settings; on a
-   phone the tabs take the first line and the rest wraps beneath. */
-.app-nav.with-extra {
-  max-width: none;
-  flex-wrap: wrap;
-}
-.app-nav.with-extra .views {
-  flex: 1 1 280px;
-  max-width: 360px;
-}
 .nav-extra {
   display: flex;
   align-items: center;
@@ -1426,4 +1417,143 @@ summary:focus-visible {
 #hedge-log {
   display: inline-block;
   padding: 10px 0;
+}
+
+/* The header by screen size. */
+.settings-icon {
+  display: none;
+}
+/* Wide: Bets/History put the filters between the tabs and Settings. */
+@media (min-width: 900px) {
+  .summary.with-extra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+  }
+  .with-extra > .app-nav {
+    display: contents;
+  }
+  .with-extra .views {
+    flex: 1 1 280px;
+    max-width: 280px;
+  }
+  .with-extra > .nav-extra {
+    order: 1;
+  }
+  .with-extra .settings-link {
+    order: 2;
+  }
+  .with-extra > .stats,
+  .with-extra > .status-line,
+  .with-extra > .meta {
+    order: 3;
+    flex: 0 0 100%;
+  }
+  .with-extra > .stats {
+    margin-top: 8px;
+  }
+}
+/* Phones: only the tab row sticks; filters and totals scroll away. The
+   wrappers are display: contents so the row sticks for the whole page. */
+@media (max-width: 899px) {
+  #summary,
+  .summary {
+    display: contents;
+  }
+  .app-nav,
+  .summary > :not(.app-nav) {
+    --gutter: max(16px, calc((100% - 608px) / 2));
+  }
+  .app-nav {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    max-width: none;
+    margin: 0 0 6px;
+    padding: max(4px, env(safe-area-inset-top)) var(--gutter) 4px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .app-nav .views {
+    max-width: none;
+    padding: 0;
+  }
+  .settings-text {
+    display: none;
+  }
+  .settings-icon {
+    display: inline;
+    font-size: 22px;
+    line-height: 1;
+  }
+  .summary > :not(.app-nav) {
+    margin: 0 var(--gutter) 6px;
+  }
+  .nav-extra {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-extra > * {
+    flex: 0 0 auto;
+  }
+  .stats > div {
+    padding: 4px 10px;
+  }
+  .stats .v {
+    font-size: 16px;
+  }
+  .status-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 12px;
+    font-size: 12px;
+  }
+  .status-line .today {
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+  }
+  .status-line .meta {
+    flex: 1 0 auto;
+    justify-content: flex-end;
+    margin: 0;
+  }
+  .status-line .meta .conn {
+    margin-left: 0;
+  }
+  /* Connected is just the dot (the text stays for screen readers)... */
+  .meta .conn.live {
+    font-size: 0;
+  }
+  .conn.live::before {
+    margin: 0;
+    font-size: 12px;
+  }
+  /* ...but a lost connection shows wherever the page is scrolled to. */
+  .meta .conn.down {
+    position: fixed;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+  }
+  .page-title {
+    font-size: 18px;
+  }
+  .bet {
+    scroll-margin-top: 68px;
+  }
+}
+@media (max-width: 380px) {
+  .views a {
+    padding: 6px 2px;
+    font-size: 14px;
+  }
 }
