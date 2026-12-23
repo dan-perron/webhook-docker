@@ -150,14 +150,11 @@ function UnboostedToggle() {
 /** Main destinations; game management remains available through MCP. */
 export function ViewNav({
   active,
-  extra,
 }: {
   active: 'bets' | 'scores' | 'history' | 'promos' | 'settings';
-  /** Page controls shown beside Settings (wraps under the tabs on phones). */
-  extra?: Child;
 }) {
   return (
-    <div class={`app-nav${extra ? ' with-extra' : ''}`}>
+    <div class="app-nav">
       <nav class="views" aria-label="Main navigation">
         <a
           href={url('/scores')}
@@ -188,33 +185,38 @@ export function ViewNav({
           Promos
         </a>
       </nav>
-      {extra ? <div class="nav-extra">{extra}</div> : null}
       <a
         class={`settings-link${active === 'settings' ? ' on' : ''}`}
         href={url('/settings')}
         aria-current={active === 'settings' ? 'page' : undefined}
+        aria-label="Settings"
       >
-        Settings
+        <span class="settings-text">Settings</span>
+        <span class="settings-icon" aria-hidden="true">
+          {'\u2699\uFE0E'}
+        </span>
       </a>
     </div>
   );
 }
 
-/** Origin filter and the unboosted switch, in the nav row. */
+/** Origin filter and the unboosted switch: in the nav row on wide screens,
+    under it on phones. */
 function BetControls({ d }: { d: Dashboard }) {
   return (
-    <>
+    <div class="nav-extra" id="nav-extra">
       <OriginFilters d={d} />
       <UnboostedToggle />
-    </>
+    </div>
   );
 }
 
 export function Summary({ d }: { d: Dashboard }) {
   if (d.tab === 'settled') {
     return (
-      <div class="summary">
-        <ViewNav active="history" extra={<BetControls d={d} />} />
+      <div class="summary with-extra">
+        <ViewNav active="history" />
+        <BetControls d={d} />
         <div class="meta">
           <span class="muted">Settled bets</span>
           <span class="conn" id="conn" role="status" aria-live="polite">
@@ -231,8 +233,9 @@ export function Summary({ d }: { d: Dashboard }) {
       b.legs.some((l) => l.status === 'open' && legLive(l))
   ).length;
   return (
-    <div class="summary">
-      <ViewNav active="bets" extra={<BetControls d={d} />} />
+    <div class="summary with-extra">
+      <ViewNav active="bets" />
+      <BetControls d={d} />
       <div class="stats">
         <div>
           <span class="k">Open stake</span>
@@ -246,22 +249,24 @@ export function Summary({ d }: { d: Dashboard }) {
           <span class="v">{live}</span>
         </div>
       </div>
-      <a class="today" href={`${home}?tab=settled`}>
-        {d.today ? (
-          <>
-            <span class="muted">
-              Today · {record(d.today)} · {d.today.bets.length} settled
-            </span>
-          </>
-        ) : (
-          <span class="muted">Today · no bets settled yet</span>
-        )}
-      </a>
-      <div class="meta">
-        <Freshness at={d.updatedAt} now={d.now} live={live > 0} />
-        <span class="conn" id="conn" role="status" aria-live="polite">
-          Connecting…
-        </span>
+      <div class="status-line">
+        <a class="today" href={`${home}?tab=settled`}>
+          {d.today ? (
+            <>
+              <span class="muted">
+                Today · {record(d.today)} · {d.today.bets.length} settled
+              </span>
+            </>
+          ) : (
+            <span class="muted">Today · no bets settled yet</span>
+          )}
+        </a>
+        <div class="meta">
+          <Freshness at={d.updatedAt} now={d.now} live={live > 0} />
+          <span class="conn" id="conn" role="status" aria-live="polite">
+            Connecting…
+          </span>
+        </div>
       </div>
     </div>
   );
@@ -984,7 +989,8 @@ export function PerformanceChart({ origin }: { origin?: string | undefined }) {
 }
 
 /**
- * The page frame shared by both views: a sticky #summary header and #content,
+ * The page frame shared by every view: a #summary header (sticky on wide
+ * screens; on phones only its tab row sticks) and #content,
  * both replaced from the SSE stream at `events` (none = a static page).
  */
 export function Shell(props: {
