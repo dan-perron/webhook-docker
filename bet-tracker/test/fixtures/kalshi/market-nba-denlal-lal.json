@@ -1,0 +1,13 @@
+{
+ "market": {
+  "ticker": "KXNBAGAME-26DEC23DENLAL-LAL",
+  "event_ticker": "KXNBAGAME-26DEC23DENLAL",
+  "status": "active",
+  "yes_sub_title": "Los Angeles L",
+  "no_sub_title": "Los Angeles L",
+  "yes_bid_dollars": "0.6100",
+  "yes_ask_dollars": "0.6200",
+  "updated_time": "2026-12-20T03:06:15.803191Z",
+  "occurrence_datetime": "2026-12-24T06:00:00Z"
+ }
+}

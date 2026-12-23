@@ -75,5 +75,6 @@ export const appConfig = {
     ncaab: config.get<FootballSigmas>('models.ncaab'),
   },
   props: config.get<PropParams>('props'),
+  kalshi: { baseUrl: config.get<string>('kalshi.baseUrl') },
   futures: { hold: config.get<number>('futures.hold') },
 };

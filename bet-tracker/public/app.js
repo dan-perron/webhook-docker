@@ -199,11 +199,22 @@
     for (const el of document.querySelectorAll('details[id]'))
       detailsState.set(el.id, el.open);
     const focusedId = document.activeElement && document.activeElement.id;
+    // Half-typed form fields (data-keep) and the cursor survive the swap.
+    const typed = new Map(
+      [...document.querySelectorAll('[data-keep][id]')].map((el) => [
+        el.id,
+        { value: el.value, at: el.selectionStart },
+      ])
+    );
     const { summary, content } = JSON.parse(e.data);
     document.getElementById('summary').innerHTML = summary;
     document.getElementById('content').innerHTML = content;
     for (const el of document.querySelectorAll('details[id]')) {
       if (detailsState.has(el.id)) el.open = detailsState.get(el.id);
+    }
+    for (const [id, { value }] of typed) {
+      const el = document.getElementById(id);
+      if (el) el.value = value;
     }
     applyPrefs();
     filterGames();
@@ -212,8 +223,12 @@
     setConn('live');
     // perf.js refetches its series after a change.
     document.dispatchEvent(new CustomEvent('bets:update'));
-    if (focusedId)
-      document.getElementById(focusedId)?.focus({ preventScroll: true });
+    if (focusedId) {
+      const el = document.getElementById(focusedId);
+      el?.focus({ preventScroll: true });
+      const at = typed.get(focusedId)?.at;
+      if (at != null) el?.setSelectionRange?.(at, at);
+    }
   });
   es.addEventListener('open', () => setConn('live'));
   es.addEventListener('error', async () => {

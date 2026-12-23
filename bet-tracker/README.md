@@ -142,6 +142,19 @@ until set with `update_bet`. The Bets and History pages filter by origin and
 History breaks results down by it (stake, P/L, ROI, EV at placement), as
 does the MCP `portfolio` tool.
 
+### Hedging a parlay's last leg
+
+When a cash parlay has won every leg but an open two-way moneyline, its card
+links to a hedge screen (`/bets/hedge/<id>`). The fair price of the other team
+is the midpoint of Kalshi's public market (no key); over 20 s old, wider than
+4 cents, or missing means "no reliable price" and no verdict. The screen shows
+the worst price still worth taking and answers HEDGE or LET IT RIDE for the
+odds you type. Enter your bankroll there first (cash across books plus stakes
+on open bets); it then follows bets as they settle. With push set up
+(`SCORES_NTFY_URL`), you get one alert per ticket when a hedge is likely worth
+it. Fees and the alert switch are on Settings. MCP: `hedge_check`. The app
+never places bets.
+
 ## Configuration
 
 Set in the stack's `.env` (`webhook-docker/.env`, see `.env_template`) and

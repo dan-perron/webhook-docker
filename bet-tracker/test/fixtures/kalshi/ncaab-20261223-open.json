@@ -1,0 +1,203 @@
+{
+ "cursor": "",
+ "markets": [
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23SJUHALL-SJU",
+   "event_ticker": "KXNCAAMBGAME-26DEC23SJUHALL",
+   "status": "active",
+   "yes_sub_title": "St. John's",
+   "no_sub_title": "St. John's",
+   "yes_bid_dollars": "0.7600",
+   "yes_ask_dollars": "0.7700",
+   "updated_time": "2026-12-20T01:07:00.803914Z",
+   "occurrence_datetime": "2026-12-24T04:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23SJUHALL-HALL",
+   "event_ticker": "KXNCAAMBGAME-26DEC23SJUHALL",
+   "status": "active",
+   "yes_sub_title": "Seton Hall",
+   "no_sub_title": "Seton Hall",
+   "yes_bid_dollars": "0.2400",
+   "yes_ask_dollars": "0.2500",
+   "updated_time": "2026-12-20T01:07:00.803914Z",
+   "occurrence_datetime": "2026-12-24T04:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23IDHOASU-IDHO",
+   "event_ticker": "KXNCAAMBGAME-26DEC23IDHOASU",
+   "status": "active",
+   "yes_sub_title": "Idaho",
+   "no_sub_title": "Idaho",
+   "yes_bid_dollars": "0.0200",
+   "yes_ask_dollars": "0.0300",
+   "updated_time": "2026-12-20T01:07:00.803914Z",
+   "occurrence_datetime": "2026-12-24T04:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23IDHOASU-ASU",
+   "event_ticker": "KXNCAAMBGAME-26DEC23IDHOASU",
+   "status": "active",
+   "yes_sub_title": "Arizona St.",
+   "no_sub_title": "Arizona St.",
+   "yes_bid_dollars": "0.9700",
+   "yes_ask_dollars": "0.9800",
+   "updated_time": "2026-12-20T01:07:00.803914Z",
+   "occurrence_datetime": "2026-12-24T04:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23SELADAY-SELA",
+   "event_ticker": "KXNCAAMBGAME-26DEC23SELADAY",
+   "status": "active",
+   "yes_sub_title": "Southeastern Louisiana",
+   "no_sub_title": "Southeastern Louisiana",
+   "yes_bid_dollars": "0.0700",
+   "yes_ask_dollars": "0.0800",
+   "updated_time": "2026-12-20T00:23:00.802729Z",
+   "occurrence_datetime": "2026-12-24T03:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23SELADAY-DAY",
+   "event_ticker": "KXNCAAMBGAME-26DEC23SELADAY",
+   "status": "active",
+   "yes_sub_title": "Dayton",
+   "no_sub_title": "Dayton",
+   "yes_bid_dollars": "0.9300",
+   "yes_ask_dollars": "0.9400",
+   "updated_time": "2026-12-20T00:23:00.802729Z",
+   "occurrence_datetime": "2026-12-24T03:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23MARQBUT-MARQ",
+   "event_ticker": "KXNCAAMBGAME-26DEC23MARQBUT",
+   "status": "active",
+   "yes_sub_title": "Marquette",
+   "no_sub_title": "Marquette",
+   "yes_bid_dollars": "0.7600",
+   "yes_ask_dollars": "0.7700",
+   "updated_time": "2026-12-19T23:10:24.459602Z",
+   "occurrence_datetime": "2026-12-24T02:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23MARQBUT-BUT",
+   "event_ticker": "KXNCAAMBGAME-26DEC23MARQBUT",
+   "status": "active",
+   "yes_sub_title": "Butler",
+   "no_sub_title": "Butler",
+   "yes_bid_dollars": "0.2400",
+   "yes_ask_dollars": "0.2500",
+   "updated_time": "2026-12-19T23:10:24.459602Z",
+   "occurrence_datetime": "2026-12-24T02:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23ORSTSCU-SCU",
+   "event_ticker": "KXNCAAMBGAME-26DEC23ORSTSCU",
+   "status": "active",
+   "yes_sub_title": "Santa Clara",
+   "no_sub_title": "Santa Clara",
+   "yes_bid_dollars": "0.4200",
+   "yes_ask_dollars": "0.4300",
+   "updated_time": "2026-12-19T23:10:00.803254Z",
+   "occurrence_datetime": "2026-12-24T02:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23ORSTSCU-ORST",
+   "event_ticker": "KXNCAAMBGAME-26DEC23ORSTSCU",
+   "status": "active",
+   "yes_sub_title": "Oregon St.",
+   "no_sub_title": "Oregon St.",
+   "yes_bid_dollars": "0.5800",
+   "yes_ask_dollars": "0.5900",
+   "updated_time": "2026-12-19T23:10:00.803254Z",
+   "occurrence_datetime": "2026-12-24T02:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23UNMBSU-UNM",
+   "event_ticker": "KXNCAAMBGAME-26DEC23UNMBSU",
+   "status": "active",
+   "yes_sub_title": "New Mexico",
+   "no_sub_title": "New Mexico",
+   "yes_bid_dollars": "0.5900",
+   "yes_ask_dollars": "0.6000",
+   "updated_time": "2026-12-19T21:08:23.939497Z",
+   "occurrence_datetime": "2026-12-23T23:30:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23UNMBSU-BSU",
+   "event_ticker": "KXNCAAMBGAME-26DEC23UNMBSU",
+   "status": "active",
+   "yes_sub_title": "Boise St.",
+   "no_sub_title": "Boise St.",
+   "yes_bid_dollars": "0.4000",
+   "yes_ask_dollars": "0.4100",
+   "updated_time": "2026-12-19T21:08:23.939497Z",
+   "occurrence_datetime": "2026-12-23T23:30:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23GTWNCONN-GTWN",
+   "event_ticker": "KXNCAAMBGAME-26DEC23GTWNCONN",
+   "status": "active",
+   "yes_sub_title": "Georgetown",
+   "no_sub_title": "Georgetown",
+   "yes_bid_dollars": "0.1100",
+   "yes_ask_dollars": "0.1200",
+   "updated_time": "2026-12-19T20:08:00.803742Z",
+   "occurrence_datetime": "2026-12-23T23:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23GTWNCONN-CONN",
+   "event_ticker": "KXNCAAMBGAME-26DEC23GTWNCONN",
+   "status": "active",
+   "yes_sub_title": "UConn",
+   "no_sub_title": "UConn",
+   "yes_bid_dollars": "0.8800",
+   "yes_ask_dollars": "0.8900",
+   "updated_time": "2026-12-19T20:08:00.803742Z",
+   "occurrence_datetime": "2026-12-23T23:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23OHIORMU-RMU",
+   "event_ticker": "KXNCAAMBGAME-26DEC23OHIORMU",
+   "status": "active",
+   "yes_sub_title": "Robert Morris",
+   "no_sub_title": "Robert Morris",
+   "yes_bid_dollars": "0.2900",
+   "yes_ask_dollars": "0.3000",
+   "updated_time": "2026-12-19T19:08:00.80346Z",
+   "occurrence_datetime": "2026-12-23T22:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23OHIORMU-OHIO",
+   "event_ticker": "KXNCAAMBGAME-26DEC23OHIORMU",
+   "status": "active",
+   "yes_sub_title": "Ohio",
+   "no_sub_title": "Ohio",
+   "yes_bid_dollars": "0.7100",
+   "yes_ask_dollars": "0.7200",
+   "updated_time": "2026-12-19T19:08:00.80346Z",
+   "occurrence_datetime": "2026-12-23T22:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23NJITWAG-WAG",
+   "event_ticker": "KXNCAAMBGAME-26DEC23NJITWAG",
+   "status": "active",
+   "yes_sub_title": "Wagner",
+   "no_sub_title": "Wagner",
+   "yes_bid_dollars": "0.6600",
+   "yes_ask_dollars": "0.6700",
+   "updated_time": "2026-12-19T18:08:24.791307Z",
+   "occurrence_datetime": "2026-12-23T21:00:00Z"
+  },
+  {
+   "ticker": "KXNCAAMBGAME-26DEC23NJITWAG-NJIT",
+   "event_ticker": "KXNCAAMBGAME-26DEC23NJITWAG",
+   "status": "active",
+   "yes_sub_title": "NJIT",
+   "no_sub_title": "NJIT",
+   "yes_bid_dollars": "0.3400",
+   "yes_ask_dollars": "0.3500",
+   "updated_time": "2026-12-19T18:08:24.791307Z",
+   "occurrence_datetime": "2026-12-23T21:00:00Z"
+  }
+ ]
+}

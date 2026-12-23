@@ -40,6 +40,9 @@ import { TIMING_BUCKETS, type TimingBucket } from '../domain/timing.js';
 import { BET_SPORTS } from '../domain/types.js';
 import { calibrationReport } from '../tracker/calibration.js';
 import { SettingsContent, SettingsHeader } from './settings.js';
+import { getHedgeSettings } from '../hedge/settings.js';
+import { HedgeSettingsForm } from './hedge.js';
+import { hedgeRoutes, knownBooks } from './hedgeRoutes.js';
 import { PromosContent, PromosHeader, type PromosPage } from './promos.js';
 import { promoList } from '../tracker/promoViews.js';
 import {
@@ -191,7 +194,19 @@ export function webRoutes(s: Services, cfg: WebConfig): Hono {
         title="Settings"
         timeZone={viewerZone(c)}
         summary={<SettingsHeader />}
-        content={<SettingsContent report={calibrationReport(s.db)} />}
+        content={
+          <SettingsContent
+            report={calibrationReport(s.db)}
+            hedge={
+              s.hedge ? (
+                <HedgeSettingsForm
+                  s={getHedgeSettings(s.db)}
+                  books={knownBooks(s)}
+                />
+              ) : null
+            }
+          />
+        }
         wide
       />
     )
@@ -201,7 +216,12 @@ export function webRoutes(s: Services, cfg: WebConfig): Hono {
    * Re-rendered #summary/#content over SSE on every tracker change (and
    * heartbeats so proxies keep the idle stream open).
    */
-  const live = (c: Context, render: () => Promise<string>) => {
+  const live = (
+    c: Context,
+    render: () => Promise<string>,
+    /** More to re-render on; returns its cleanup. */
+    open?: (onChange: () => void) => () => void
+  ) => {
     const res = streamSSE(c, async (stream) => {
       let closed = false;
       const send = async () => {
@@ -212,6 +232,7 @@ export function webRoutes(s: Services, cfg: WebConfig): Hono {
         void send().catch(() => undefined);
       };
       s.tracker.on('change', onChange);
+      const close = open?.(onChange);
       let renderedDay = localDate(
         (cfg.now?.() ?? new Date()).toISOString(),
         viewerZone(c)
@@ -236,6 +257,7 @@ export function webRoutes(s: Services, cfg: WebConfig): Hono {
         closed = true;
         clearInterval(heartbeat);
         s.tracker.off('change', onChange);
+        close?.();
       });
       await send();
       // Hold the stream open until the client goes away.
@@ -263,6 +285,15 @@ export function webRoutes(s: Services, cfg: WebConfig): Hono {
       return html(<Summary d={d} />, <Content d={d} />);
     });
   });
+
+  if (s.hedge)
+    hedgeRoutes(r, s, s.hedge, {
+      requireSession,
+      now: () => cfg.now?.() ?? new Date(),
+      zone: viewerZone,
+      live,
+      html,
+    });
 
   // --- Scores ----------------------------------------------------------------
 

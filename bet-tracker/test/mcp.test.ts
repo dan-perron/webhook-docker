@@ -106,6 +106,7 @@ describe('MCP tools', () => {
       'follow_team',
       'get_bet',
       'get_historical_odds',
+      'hedge_check',
       'list_bets',
       'list_games',
       'list_promos',

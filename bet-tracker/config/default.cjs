@@ -118,6 +118,12 @@ const config = {
     liveSeconds: 30,
     scheduledSeconds: 600,
   },
+  kalshi: {
+    // Public market data (no key): the hedge screen's fair price.
+    baseUrl:
+      process.env.KALSHI_BASE_URL ||
+      'https://external-api.kalshi.com/trade-api/v2',
+  },
   scores: {
     // How many days ahead followed teams' games are added to Scores.
     followDays: 7,
