@@ -1,0 +1,49 @@
+{
+ "cursor": "",
+ "markets": [
+  {
+   "ticker": "KXUFCFIGHT-26DEC12WELYAN-YAN",
+   "event_ticker": "KXUFCFIGHT-26DEC12WELYAN",
+   "status": "finalized",
+   "yes_sub_title": "John Yannis",
+   "no_sub_title": "John Yannis",
+   "yes_bid_dollars": "0.0000",
+   "yes_ask_dollars": "1.0000",
+   "updated_time": "2026-12-12T23:45:45.821029Z",
+   "occurrence_datetime": "2026-12-13T03:20:00Z"
+  },
+  {
+   "ticker": "KXUFCFIGHT-26DEC12WELYAN-WEL",
+   "event_ticker": "KXUFCFIGHT-26DEC12WELYAN",
+   "status": "finalized",
+   "yes_sub_title": "Malcolm Wellmaker",
+   "no_sub_title": "Malcolm Wellmaker",
+   "yes_bid_dollars": "0.0000",
+   "yes_ask_dollars": "1.0000",
+   "updated_time": "2026-12-12T23:45:45.821029Z",
+   "occurrence_datetime": "2026-12-13T03:20:00Z"
+  },
+  {
+   "ticker": "KXUFCFIGHT-26DEC12GREGOR-GRE",
+   "event_ticker": "KXUFCFIGHT-26DEC12GREGOR",
+   "status": "finalized",
+   "yes_sub_title": "King Green",
+   "no_sub_title": "King Green",
+   "yes_bid_dollars": "0.0000",
+   "yes_ask_dollars": "1.0000",
+   "updated_time": "2026-12-13T03:25:45.838019Z",
+   "occurrence_datetime": "2026-12-13T05:40:00Z"
+  },
+  {
+   "ticker": "KXUFCFIGHT-26DEC12GREGOR-GOR",
+   "event_ticker": "KXUFCFIGHT-26DEC12GREGOR",
+   "status": "finalized",
+   "yes_sub_title": "Jared Gordon",
+   "no_sub_title": "Jared Gordon",
+   "yes_bid_dollars": "0.0000",
+   "yes_ask_dollars": "1.0000",
+   "updated_time": "2026-12-13T03:25:45.838019Z",
+   "occurrence_datetime": "2026-12-13T05:40:00Z"
+  }
+ ]
+}

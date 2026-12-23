@@ -1,10 +1,13 @@
 import type { AlertKind } from './alerts.js';
 
-/** Where score alerts are pushed. */
+/** What a push is about: a score alert, or a hedge worth making. */
+export type PushKind = AlertKind | 'hedge';
+
+/** Where score and hedge alerts are pushed. */
 export interface Notifier {
   readonly configured: boolean;
   send(n: {
-    kind: AlertKind;
+    kind: PushKind;
     title: string;
     body: string;
     click?: string;
@@ -28,11 +31,12 @@ const postJson: PostJson = async (url, body, headers) => {
   return { ok: res.ok, status: res.status };
 };
 
-const PRIORITY: Record<AlertKind, number> = {
+const PRIORITY: Record<PushKind, number> = {
   start: 2,
   lead: 3,
   close: 4,
   final: 3,
+  hedge: 5,
 };
 
 /**
@@ -60,7 +64,7 @@ export class NtfyNotifier implements Notifier {
   }
 
   async send(n: {
-    kind: AlertKind;
+    kind: PushKind;
     title: string;
     body: string;
     click?: string;

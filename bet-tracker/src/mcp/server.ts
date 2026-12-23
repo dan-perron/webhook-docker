@@ -53,6 +53,7 @@ import {
   type PreparedCall,
   type ProviderResult,
 } from '../odds/provider.js';
+import type { HedgeService } from '../hedge/service.js';
 import type { ScoreService } from '../scores/service.js';
 import { performanceSeries } from '../tracker/performance.js';
 import {
@@ -75,6 +76,8 @@ export interface Services {
   providers: Providers;
   tracker: Tracker;
   scores: ScoreService;
+  /** Hedging a parlay's last leg (absent = off). */
+  hedge?: HedgeService;
   odds: OddsApiClient;
   /** get_bet's live-market debug field (absent = off). */
   liveMarket?: LiveMarketCheck;
@@ -138,7 +141,7 @@ export function createMcpServer(s: Services): McpServer {
   const server = new McpServer(
     { name: 'bet-tracker', version: '1.0.0' },
     {
-      instructions: `Tracks Dan's sportsbook bets with live, game-state-based win probabilities, and (Scores) live scores for games he follows without betting: watch_game / follow_team add them, scores shows the board. ${UNITS} ${PROVENANCE} Tag every bet you add with origin: 'recommended' when you recommended it as +EV, 'own' when it is Dan's one-off. Promos: list_promos shows Dan's open sportsbook promos by expiry (hoursLeft, expiringSoon); pass add_bet promoIds when a bet uses one. Use check_odds for current market lines: source "oddsapi" (default, Odds API quota) for US books' game lines; "oddspapi" or "both" when you want Pinnacle as the sharp reference (fair = Pinnacle no-vig) or player props, filtered to one game (about 2 OddsPapi requests; a whole slate is 1 per book, 4 by default; its monthly allowance is small). Use get_historical_odds (OddsPapi, finished games, no monthly quota, 5 s per 3 books) to see a game's open, close and the price when a bet was placed. Odds are market data only, never inputs to pWin/value/ev. When add_bet returns legs needing confirmation, show Dan the candidates and call confirm_match with his choice; never pick one yourself.`,
+      instructions: `Tracks Dan's sportsbook bets with live, game-state-based win probabilities, and (Scores) live scores for games he follows without betting: watch_game / follow_team add them, scores shows the board. ${UNITS} ${PROVENANCE} Tag every bet you add with origin: 'recommended' when you recommended it as +EV, 'own' when it is Dan's one-off. Promos: list_promos shows Dan's open sportsbook promos by expiry (hoursLeft, expiringSoon); pass add_bet promoIds when a bet uses one. Use check_odds for current market lines: source "oddsapi" (default, Odds API quota) for US books' game lines; "oddspapi" or "both" when you want Pinnacle as the sharp reference (fair = Pinnacle no-vig) or player props, filtered to one game (about 2 OddsPapi requests; a whole slate is 1 per book, 4 by default; its monthly allowance is small). Use get_historical_odds (OddsPapi, finished games, no monthly quota, 5 s per 3 books) to see a game's open, close and the price when a bet was placed. Odds are market data only, never inputs to pWin/value/ev. Use hedge_check when a parlay is down to its last leg. When add_bet returns legs needing confirmation, show Dan the candidates and call confirm_match with his choice; never pick one yourself.`,
     }
   );
 
@@ -538,6 +541,29 @@ export function createMcpServer(s: Services): McpServer {
         }),
       });
     }
+  );
+
+  server.registerTool(
+    'hedge_check',
+    {
+      title: 'Check a hedge',
+      description:
+        "For an open cash parlay whose legs have all won but one, the last an open two-way moneyline (not soccer): is betting the other team worth it? The same numbers as the hedge screen. p = fair P(hedge side wins), the midpoint of Kalshi's live bid/ask. stake = payout / D, cost = stake - payout x p + fee, worth = payout^2 x p x (1 - p) / (2 x bankroll); verdict HEDGE when cost < worth, else LET IT RIDE (only with bookPrice). worst.label = the lowest American price still worth taking. status: ok | no_reliable_price (over 20 s old, spread over 4 cents, or no market: no verdict; do not substitute modelP, which is our own model for comparison only) | needs_bankroll (Dan enters it on the hedge screen; do not make one up) | not_eligible (reason says why). bankroll.current = the entered amount + net profit/loss of bets settled since bankroll.setAt. The fee is the default hedge fee from Settings. ifParlayWins / ifHedgeWins are net of both stakes and all fees. Dollars, American odds, probabilities 0..1. Read-only: it never places or logs a bet.",
+      inputSchema: {
+        betId: z.number().int().describe('The parlay'),
+        bookPrice: z
+          .number()
+          .int()
+          .refine((n) => n <= -100 || n >= 100, 'American odds')
+          .optional()
+          .describe("The book's American odds on the hedge side, e.g. 298"),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ betId, bookPrice }) =>
+      s.hedge
+        ? json(await s.hedge.freshCheck(betId, { bookPrice }))
+        : fail('Hedge checks are off')
   );
 
   server.registerTool(

@@ -11,7 +11,7 @@ if (!appConfig.auth.appToken) {
 
 const db = openDb(appConfig.databasePath);
 const services = createServices(db);
-const { tracker, scores } = services;
+const { tracker, scores, hedge } = services;
 const app = createApp(services, {
   appToken: appConfig.auth.appToken,
   publicOrigin: appConfig.publicOrigin,
@@ -34,6 +34,16 @@ const boot = tracker.reevaluateAll();
 console.log(`re-evaluated ${boot.evaluatedEvents.length} events at startup`);
 setInterval(tick, TICK_MS);
 void tick();
+
+// Kalshi prices for parlays down to their last leg (it decides what is due).
+setInterval(async () => {
+  try {
+    const r = await hedge!.tick();
+    for (const e of r.errors) console.warn(`hedge: ${e}`);
+  } catch (e) {
+    console.error('hedge tick failed', e);
+  }
+}, TICK_MS);
 
 // Add followed teams' upcoming games to Scores.
 async function discover() {

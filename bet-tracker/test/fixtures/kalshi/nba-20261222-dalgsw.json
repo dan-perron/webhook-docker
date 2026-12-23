@@ -1,0 +1,27 @@
+{
+ "cursor": "",
+ "markets": [
+  {
+   "ticker": "KXNBAGAME-26DEC22DALGSW-DAL",
+   "event_ticker": "KXNBAGAME-26DEC22DALGSW",
+   "status": "finalized",
+   "yes_sub_title": "Dallas",
+   "no_sub_title": "Dallas",
+   "yes_bid_dollars": "0.0000",
+   "yes_ask_dollars": "1.0000",
+   "updated_time": "2026-12-23T06:05:54.264188Z",
+   "occurrence_datetime": "2026-12-23T06:30:00Z"
+  },
+  {
+   "ticker": "KXNBAGAME-26DEC22DALGSW-GSW",
+   "event_ticker": "KXNBAGAME-26DEC22DALGSW",
+   "status": "finalized",
+   "yes_sub_title": "Golden State",
+   "no_sub_title": "Golden State",
+   "yes_bid_dollars": "0.0000",
+   "yes_ask_dollars": "1.0000",
+   "updated_time": "2026-12-23T06:05:54.264188Z",
+   "occurrence_datetime": "2026-12-23T06:30:00Z"
+  }
+ ]
+}

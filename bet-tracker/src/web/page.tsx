@@ -14,6 +14,7 @@ import {
   type OriginBreakdown,
   type Portfolio,
 } from '../tracker/views.js';
+import { notEligible } from '../hedge/eligible.js';
 import { home, url } from '../util/url.js';
 import type { CloseSource } from '../tracker/clv.js';
 import { Freshness, GameScore, SeriesScore } from './game.js';
@@ -368,6 +369,12 @@ const CLOSE_LABEL: Record<CloseSource, string> = {
   live: 'Live bet',
 };
 
+const hedgeable = (b: BetView) =>
+  notEligible({
+    ...b,
+    legs: b.legs.map((l) => ({ ...l, eventId: l.match.eventId })),
+  }) === null;
+
 export function BetCard({
   b,
   d,
@@ -512,6 +519,11 @@ export function BetCard({
           </div>
         ) : null}
       </div>
+      {hedgeable(b) ? (
+        <a class="hedge-link" href={url(`/hedge/${b.id}`)}>
+          Last leg: is a hedge worth it?
+        </a>
+      ) : null}
       <div class="ticket-games">{activeGroups.map(renderGame)}</div>
       {completedGroups.length ? (
         <details class="ticket-details" id={`completed-legs-${b.id}`}>
@@ -983,6 +995,8 @@ export function Shell(props: {
   content: Child;
   /** The performance chart (Bets only), between the header and #content. */
   chart?: Child;
+  /** The hedge screen's odds input (public/hedge.js). */
+  hedge?: boolean;
   /** Lay cards out in a grid on wide screens (Bets, Scores boards). */
   wide?: boolean;
 }) {
@@ -1013,6 +1027,7 @@ export function Shell(props: {
           data-base={home}
           data-tz={props.timeZone}
         />
+        {props.hedge ? <script src={assetUrl('hedge.js')} defer /> : null}
         {props.chart ? (
           <>
             <script src={url('/static/vendor/chart.umd.min.js')} defer />

@@ -1,5 +1,6 @@
 import { appConfig } from '../config.js';
 import type { SportCalibration } from '../tracker/calibration.js';
+import type { Child } from 'hono/jsx';
 import { Calibration } from './calibration.js';
 import { ViewNav } from './page.js';
 
@@ -12,7 +13,14 @@ export function SettingsHeader() {
   );
 }
 
-export function SettingsContent({ report }: { report: SportCalibration[] }) {
+export function SettingsContent({
+  report,
+  hedge,
+}: {
+  report: SportCalibration[];
+  /** The hedge settings form. */
+  hedge?: Child;
+}) {
   return (
     <div>
       <section class="viewing-location">
@@ -27,6 +35,7 @@ export function SettingsContent({ report }: { report: SportCalibration[] }) {
           setup.
         </p>
       </section>
+      {hedge}
       <p class="note">
         Review how the model’s win estimates compare with settled results.
       </p>

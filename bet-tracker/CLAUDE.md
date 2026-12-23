@@ -335,6 +335,33 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
   expiresAt. Views add `hoursLeft` (1 decimal) and `expiringSoon` (open,
   < 6 h); bet views add `promoIds`.
 
+- Hedge (`src/hedge/`, `src/web/hedge*.tsx`, `public/hedge.js`; `/bets/hedge`,
+  `/bets/hedge/:id`): for an open cash parlay with every leg won but one, the
+  last an open two-way moneyline (`eligible.ts`), is betting the opponent
+  worth it? Formulas in `math.ts`, repeated in `public/hedge.js` for the odds
+  input (a test compares them). Never places bets; the log form records one
+  already placed (noted `Hedge of bet #<id>`).
+  - p is only ever the Kalshi midpoint for the hedge side's own market, and
+    only when `quoteProblem` is null (age ≤ 20 s, spread ≤ 4¢, two-sided,
+    active). `modelP` is a labelled comparison. No Odds API or OddsPapi.
+  - Kalshi's series list is cached 15 s, `/markets/{ticker}` 5 s, so the list
+    only finds the ticker. Age counts from the request minus `max-age`;
+    `updated_time` doesn't follow the price, and `no_sub_title` names the
+    same team as `yes_sub_title`.
+  - `findMarkets`: Eastern date in the ticker + both teams (codes with a map
+    for the pro leagues, names for college and UFC); exactly one event or null.
+    The hedge side is by team name against the current event row.
+  - `HedgeService.tick()` (every 5 s from `server.ts`) polls every 5 s what an
+    open screen's SSE stream shows, every 30 s tickets that could still alert,
+    else nothing. 429s back off 5 s doubling to 5 min.
+  - Alert (ntfy) once per ticket, when the hedge passes at D = 0.945 / p with
+    the default fee; claimed in meta (`hedge_alert:<betId>`) and released if
+    the push fails. Quiet hours or no `NTFY_URL` don't use it up.
+  - Bankroll (meta `hedge_bankroll`): entered by hand, no default. Current =
+    entered + net P/L after fees of bets with `settledAt` after `setAt`,
+    derived on read. Unset or ≤ 0: no verdict, no alert. Fees and alerts
+    on/off: meta `hedge_settings`, edited on Settings.
+
 ## MCP
 
 - Tools live in `src/mcp/server.ts` (`createMcpServer(services)`), shared by

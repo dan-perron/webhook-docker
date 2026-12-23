@@ -1349,3 +1349,81 @@ summary:focus-visible {
 .promo-bets {
   margin: 6px 0 0;
 }
+
+/* Hedge: the last leg of a parlay. Inputs are 16px so iOS doesn't zoom. */
+.hedge-link {
+  display: block;
+  padding: 10px 0;
+  font-weight: 650;
+  color: var(--accent);
+}
+.hedge-row {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.hedge-row .label {
+  font-weight: 650;
+  font-size: 16px;
+}
+.hedge-big {
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 750;
+}
+.hedge-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+}
+.hedge-form .row {
+  display: flex;
+  gap: 8px;
+}
+.hedge-form .row input {
+  flex: 1;
+  min-width: 0;
+}
+.hedge-form input:not([type='checkbox']),
+.hedge-form select,
+.hedge-form button {
+  font-size: 16px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--fg);
+}
+.hedge-form button[type='submit'] {
+  background: var(--accent);
+  border: 0;
+  color: #fff;
+}
+.verdict {
+  margin: 12px 0 8px;
+  padding: 12px;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 750;
+}
+.verdict.yes {
+  color: var(--good);
+  background: var(--good-bg);
+}
+.verdict.no {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+.hedge-rows > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-variant-numeric: tabular-nums;
+}
+#hedge-log {
+  display: inline-block;
+  padding: 10px 0;
+}

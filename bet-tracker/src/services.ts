@@ -3,6 +3,8 @@ import type { Db } from './db/client.js';
 import { createProviders } from './gamestate/registry.js';
 import { setFutureHold } from './models/futures.js';
 import type { Services } from './mcp/server.js';
+import { KalshiClient } from './hedge/kalshi.js';
+import { HedgeService } from './hedge/service.js';
 import { OddsApiClient } from './odds/oddsApi.js';
 import { OddsPapiClient } from './odds/oddsPapi.js';
 import { PapiLookups } from './odds/papiLookups.js';
@@ -40,9 +42,10 @@ export function createServices(db: Db): Services {
     },
   });
   const { alerts, ...scoreOpts } = appConfig.scores;
+  const notifier = new NtfyNotifier(alerts.ntfyUrl, alerts.ntfyToken);
   const scores = new ScoreService(db, providers, tracker, {
     ...scoreOpts,
-    notifier: new NtfyNotifier(alerts.ntfyUrl, alerts.ntfyToken),
+    notifier,
     quietHours: alerts.quietHours,
     timeZone: appConfig.timezone,
     clickUrl: `${appConfig.publicOrigin}${appConfig.basePath}/scores`,
@@ -52,6 +55,12 @@ export function createServices(db: Db): Services {
     providers,
     tracker,
     scores,
+    hedge: new HedgeService(db, new KalshiClient(appConfig.kalshi.baseUrl), {
+      notifier,
+      quietHours: alerts.quietHours,
+      timeZone: appConfig.timezone,
+      clickUrl: `${appConfig.publicOrigin}${appConfig.basePath}/hedge`,
+    }),
     odds,
     liveMarket: new LiveMarketCheck(
       odds,

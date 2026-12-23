@@ -1,12 +1,11 @@
 import type { Db } from '../../src/db/client.js';
 import type { Providers } from '../../src/gamestate/registry.js';
-import type { AlertKind } from '../../src/scores/alerts.js';
-import type { Notifier } from '../../src/scores/ntfy.js';
+import type { Notifier, PushKind } from '../../src/scores/ntfy.js';
 import { ScoreService } from '../../src/scores/service.js';
 import type { Tracker } from '../../src/tracker/tracker.js';
 
 export interface Sent {
-  kind: AlertKind;
+  kind: PushKind;
   title: string;
   body: string;
 }
