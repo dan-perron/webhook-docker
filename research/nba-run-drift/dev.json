@@ -1,0 +1,1063 @@
+{
+ "games": 1292,
+ "from": "2025-04-15",
+ "to": "2026-04-15",
+ "signals": 616,
+ "skipped": {
+  "FOLLOW: spread over 4c": 9,
+  "FADE: spread over 4c": 4,
+  "FOLLOW: missing quote": 10,
+  "FADE: missing quote": 9
+ },
+ "exits": {
+  "FOLLOW 3 min: on time": 594,
+  "FOLLOW 5 min: on time": 593,
+  "FOLLOW settlement: settlement": 597,
+  "FADE 3 min: on time": 589,
+  "FADE 5 min: on time": 566,
+  "FADE settlement: settlement": 603,
+  "FADE 5 min: settled first": 27,
+  "FADE 5 min: later quote": 10,
+  "FADE 3 min: settled first": 11,
+  "FOLLOW 3 min: settled first": 3,
+  "FOLLOW 5 min: settled first": 4,
+  "FADE 3 min: later quote": 3
+ },
+ "table": {
+  "FOLLOW 3 min": {
+   "n": 597,
+   "gross": [
+    0.09715242881072027,
+    -0.7613065326633166,
+    0.958961474036851,
+    0.44273669587356856
+   ],
+   "net": [
+    -3.6003581239530993,
+    -4.464141415410385,
+    -2.7219944095477384,
+    0.4487714317112612
+   ],
+   "gross_pct": [
+    0.0014096145433334954,
+    -0.010971431835584397,
+    0.013925510151020046,
+    0.006428391447033426
+   ],
+   "net_pct": [
+    -0.05170588886216022,
+    -0.06450845709088733,
+    -0.03903250640741505,
+    0.0065336909410929934
+   ]
+  },
+  "FOLLOW 5 min": {
+   "n": 597,
+   "gross": [
+    0.4296482412060301,
+    -0.6968383584589615,
+    1.5335217755443884,
+    0.5713996962662519
+   ],
+   "net": [
+    -3.1929056951423784,
+    -4.336636796482412,
+    -2.077590649078727,
+    0.5775090286733352
+   ],
+   "gross_pct": [
+    0.006233898799397268,
+    -0.010062682655580578,
+    0.022265006253248287,
+    0.008294721185441296
+   ],
+   "net_pct": [
+    -0.045854334856867934,
+    -0.06250249026062145,
+    -0.029781015881381902,
+    0.00837439035759579
+   ]
+  },
+  "FOLLOW settlement": {
+   "n": 597,
+   "gross": [
+    1.5979899497487438,
+    -1.5477386934673367,
+    4.776381909547739,
+    1.6274586204074681
+   ],
+   "net": [
+    -0.25607705192629787,
+    -3.3945781239530994,
+    2.918682860134003,
+    1.6267206425482152
+   ],
+   "gross_pct": [
+    0.0231857288679337,
+    -0.022412715192414202,
+    0.06916453470370115,
+    0.023642180886353135
+   ],
+   "net_pct": [
+    -0.003677604041375988,
+    -0.048477152069046646,
+    0.042092909963880994,
+    0.023376460556725705
+   ]
+  },
+  "FADE 3 min": {
+   "n": 603,
+   "gross": [
+    -0.1252072968490879,
+    -0.981778606965174,
+    0.736318407960199,
+    0.44101413878199314
+   ],
+   "net": [
+    -3.8097990049751247,
+    -4.678987935323383,
+    -2.9490876409618574,
+    0.4421689960141994
+   ],
+   "gross_pct": [
+    -0.004019592184422084,
+    -0.031487257500072544,
+    0.02377383189816924,
+    0.014163511461188763
+   ],
+   "net_pct": [
+    -0.11955187343880101,
+    -0.14700939806894986,
+    -0.09223158974884367,
+    0.014012813034718328
+   ]
+  },
+  "FADE 5 min": {
+   "n": 603,
+   "gross": [
+    -0.2620232172470978,
+    -1.3947346600331674,
+    0.8392412935323368,
+    0.5713934165574308
+   ],
+   "net": [
+    -3.899181260364842,
+    -5.018107226368159,
+    -2.7970300746268664,
+    0.5687855632684032
+   ],
+   "gross_pct": [
+    -0.008411861789916413,
+    -0.04465533399782602,
+    0.026997056344983714,
+    0.018358422010292728
+   ],
+   "net_pct": [
+    -0.12235669754371356,
+    -0.1585083766021452,
+    -0.0871181514815965,
+    0.018062392464955303
+   ]
+  },
+  "FADE settlement": {
+   "n": 603,
+   "gross": [
+    -1.7960199004975124,
+    -4.989344941956882,
+    1.4097222222222208,
+    1.6242126445561227
+   ],
+   "net": [
+    -3.693650746268657,
+    -6.912045327529022,
+    -0.49530624792703215,
+    1.6250559349926224
+   ],
+   "gross_pct": [
+    -0.05765852100303466,
+    -0.16108016314497736,
+    0.04555242013042034,
+    0.052189813210468755
+   ],
+   "net_pct": [
+    -0.11590712947543715,
+    -0.21666587402469462,
+    -0.015487491936049449,
+    0.05105421790251531
+   ]
+  }
+ },
+ "peak": {
+  "underdogs": 469,
+  "won": 129,
+  "why": {
+   "not a 20-35% underdog": 2115
+  },
+  "games_hi": 168,
+  "games_ot": 213,
+  "point": [
+   -0.2672811059907834,
+   -2.0569426151399086,
+   1.7896615091491253
+  ],
+  "ci": [
+   [
+    -6.3366429203024595,
+    -8.688282950286746,
+    -2.952339113712108
+   ],
+   [
+    5.412001448134044,
+    4.086410662318214,
+    6.653023984684865
+   ]
+  ],
+  "hi": [
+   [
+    63.0,
+    2700.0,
+    2874.5
+   ],
+   [
+    91.0,
+    4500.0,
+    5071.0
+   ],
+   [
+    121.0,
+    9000.0,
+    7838.0
+   ],
+   [
+    131.0,
+    9200.0,
+    9794.5
+   ],
+   [
+    163.0,
+    13800.0,
+    13893.5
+   ],
+   [
+    299.0,
+    28600.0,
+    28560.5
+   ]
+  ],
+  "ot": [
+   [
+    719.0,
+    30300.0,
+    32118.5
+   ],
+   [
+    553.0,
+    29200.0,
+    30479.0
+   ],
+   [
+    487.0,
+    28700.0,
+    31355.0
+   ],
+   [
+    375.0,
+    28900.0,
+    28127.5
+   ],
+   [
+    357.0,
+    27700.0,
+    30336.5
+   ],
+   [
+    562.0,
+    53900.0,
+    53565.5
+   ]
+  ],
+  "first": {
+   "n": 168,
+   "win": 66.66666666666667,
+   "price": 66.79761904761905,
+   "edge": [
+    -0.13095238095238096,
+    -6.9375,
+    6.6699404761904715,
+    3.437402720495247
+   ]
+  }
+ },
+ "drift": [
+  [
+   -12.1875,
+   -12.840117694805194,
+   -11.531655844155845,
+   0.3344249507265346
+  ],
+  [
+   -10.568181818181818,
+   -11.158299512987012,
+   -9.973214285714286,
+   0.30179948983136523
+  ],
+  [
+   -7.625811688311688,
+   -8.133116883116884,
+   -7.106310876623376,
+   0.26205929674707057
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.29464285714285715,
+   -0.21022727272727273,
+   0.7890016233766228,
+   0.25431065055951524
+  ],
+  [
+   0.06574675324675325,
+   -0.6664163961038961,
+   0.7841112012987009,
+   0.3747234610778836
+  ],
+  [
+   0.1891233766233766,
+   -0.715137987012987,
+   1.06737012987013,
+   0.453179932278981
+  ],
+  [
+   0.35795454545454547,
+   -0.6355722402597402,
+   1.3295454545454546,
+   0.5014024106156229
+  ],
+  [
+   0.25243506493506496,
+   -0.8465909090909091,
+   1.3304383116883105,
+   0.5547356365778581
+  ],
+  [
+   0.5746753246753247,
+   -0.6558644480519481,
+   1.7922483766233759,
+   0.6258451421586605
+  ],
+  [
+   0.885551948051948,
+   -0.4432021103896104,
+   2.1867288961038955,
+   0.6738031974477221
+  ],
+  [
+   0.9724025974025974,
+   -0.4854301948051947,
+   2.4083400974025966,
+   0.7371212006483634
+  ],
+  [
+   1.2784090909090908,
+   -0.29385146103896104,
+   2.864448051948052,
+   0.79564598684321
+  ],
+  [
+   1.1087662337662338,
+   -0.5300933441558442,
+   2.7451298701298703,
+   0.830532572782467
+  ]
+ ],
+ "drift_n": 616,
+ "samples": [
+  {
+   "event": "KXNBAGAME-25APR15MEMGSW",
+   "bought": "GSW",
+   "text": "Stephen Curry makes 27-foot three point jumper (Jimmy Butler III assists)",
+   "clock": 389.0,
+   "before": -1,
+   "after": 4,
+   "score": [
+    103,
+    107
+   ],
+   "wall": 1744777485.0,
+   "entry": 1744777560,
+   "bid": 80.0,
+   "ask": 83.0,
+   "exit_at": 1744777860,
+   "exit_bid": 85.0,
+   "net": 0.11979999999999957
+  },
+  {
+   "event": "KXNBAGAME-25NOV23MIAPHI",
+   "bought": "MIA",
+   "text": "Jaime Jaquez Jr. makes 1-foot two point shot",
+   "clock": 460.0,
+   "before": -2,
+   "after": -7,
+   "score": [
+    110,
+    103
+   ],
+   "wall": 1763928056.0,
+   "entry": 1763928120,
+   "bid": 77.0,
+   "ask": 78.0,
+   "exit_at": 1763928420,
+   "exit_bid": 89.0,
+   "net": 9.1135
+  },
+  {
+   "event": "KXNBAGAME-26JAN05PHXHOU",
+   "bought": "HOU",
+   "text": "Kevin Durant makes 12-foot two point shot",
+   "clock": 478.0,
+   "before": 0,
+   "after": 5,
+   "score": [
+    82,
+    87
+   ],
+   "wall": 1767669167.0,
+   "entry": 1767669240,
+   "bid": 74.0,
+   "ask": 76.0,
+   "exit_at": 1767669540,
+   "exit_bid": 87.0,
+   "net": 8.9315
+  },
+  {
+   "event": "KXNBAGAME-26FEB24DALBKN",
+   "bought": "DAL",
+   "text": "Caleb Martin makes driving layup (Naji Marshall assists)",
+   "clock": 213.0,
+   "before": -3,
+   "after": -9,
+   "score": [
+    115,
+    106
+   ],
+   "wall": 1771987263.0,
+   "entry": 1771987380,
+   "bid": 91.0,
+   "ask": 92.0,
+   "exit_at": 1771987680,
+   "exit_bid": 97.0,
+   "net": 4.2810999999999995
+  },
+  {
+   "event": "KXNBAGAME-26APR15GSWLAC",
+   "bought": "LAC",
+   "text": "Darius Garland makes 29-foot three point step back jumpshot",
+   "clock": 397.0,
+   "before": 3,
+   "after": 9,
+   "score": [
+    99,
+    108
+   ],
+   "wall": 1776313454.0,
+   "entry": 1776313560,
+   "bid": 89.0,
+   "ask": 90.0,
+   "exit_at": 1776313860,
+   "exit_bid": 83.0,
+   "net": -8.6177
+  }
+ ],
+ "code_sha256": "ce22c863838b04e356491657decac570da1cfd8dce9fb7171dcdeb54e8c99a31",
+ "seasons": {
+  "play-in": 12,
+  "playoffs": 161,
+  "regular": 1653
+ },
+ "dropped": {
+  "preseason": 108,
+  "not two NBA teams": 2,
+  "not played to a final (postponed or in progress)": 4,
+  "ESPN clock a day off for some or all plays": 23,
+  "ESPN clock an hour off (daylight-saving change)": 6
+ },
+ "dropped_events": [
+  [
+   "KXNBAGAME-25NOV15DENMIN",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT10BOSTOR",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT10ORLPHI",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT10PHXBKN",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT10SACPOR",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT10UTASAS",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT11ATLMEM",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT11CHADAL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT11OKCIND",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT12BKNPHX",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT12CLEBOS",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT12DENLAC",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT12GSWLAL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT12MIAORL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT12MILCHI",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT12TORWAS",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT13DALUTA",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT13GUAMIN",
+   "not two NBA teams"
+  ],
+  [
+   "KXNBAGAME-25OCT13MIAATL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT13SASIND",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT13WASNYK",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT14CHIDEN",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT14DETCLE",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT14GSWPOR",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT14HOUNOP",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT14LALPHX",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT14OKCMIL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT15DALLAL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT15LACSAC",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT15MEMCHA",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT15TORBOS",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT16HOUATL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT16MINCHI",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT16NOPORL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT16PORUTA",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT16WASDET",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT17BKNTOR",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT17CHANYK",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT17DENOKC",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT17INDSAS",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT17LACGSW",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT17MEMMIA",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT17MINPHI",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT17SACLAL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-25OCT28CHAMIA",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT28LACGSW",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT28NYKMIL",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT28PHIWAS",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT28SACOKC",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT29ATLBKN",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT29CLEBOS",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT29HOUTOR",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT29INDDAL",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT29LALMIN",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT29MEMPHX",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT29NOPDEN",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT29ORLDET",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT29PORUTA",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT29SACCHI",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT30GSWMIL",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT30MIASAS",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT30ORLCHA",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-25OCT30WASOKC",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-26JAN08MIACHI",
+   "not played to a final (postponed or in progress)"
+  ],
+  [
+   "KXNBAGAME-26JAN14BKNNOP",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-26JAN14DENDAL",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-26JAN14NYKSAC",
+   "ESPN clock a day off for some or all plays"
+  ],
+  [
+   "KXNBAGAME-26JAN24GSWMIN",
+   "not played to a final (postponed or in progress)"
+  ],
+  [
+   "KXNBAGAME-26JAN25DALMIL",
+   "not played to a final (postponed or in progress)"
+  ],
+  [
+   "KXNBAGAME-26JAN25DENMEM",
+   "not played to a final (postponed or in progress)"
+  ],
+  [
+   "KXNBAGAME-26MAR08BOSCLE",
+   "ESPN clock an hour off (daylight-saving change)"
+  ],
+  [
+   "KXNBAGAME-26MAR08DALTOR",
+   "ESPN clock an hour off (daylight-saving change)"
+  ],
+  [
+   "KXNBAGAME-26MAR08DETMIA",
+   "ESPN clock an hour off (daylight-saving change)"
+  ],
+  [
+   "KXNBAGAME-26MAR08NYKLAL",
+   "ESPN clock an hour off (daylight-saving change)"
+  ],
+  [
+   "KXNBAGAME-26NOV01BKNIND",
+   "ESPN clock an hour off (daylight-saving change)"
+  ],
+  [
+   "KXNBAGAME-26NOV01BOSORL",
+   "ESPN clock an hour off (daylight-saving change)"
+  ],
+  [
+   "KXNBAGAME-26OCT03MIATOR",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT04GSWLAC",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT04UTADEN",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT05LALSAC",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT05MEMATL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT05MINMIL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT05NYKPHI",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT05PHXDET",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT06BKNCHA",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT06DENUTA",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT06LALGSW",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT06NOPOKC",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT07GSWPOR",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT07MILOKC",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT07MININD",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT07ORLMEM",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT07PHXCHI",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT08ATLSAS",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT08BOSCLE",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT08NOPMIA",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT08PHIBKN",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT08SACLAL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT08WASNYK",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT09HOUDAL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT09MEMCHI",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT10ATLIND",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT10DETWAS",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT10LACTOR",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT10MINMIA",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT10PHIBOS",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT10SACGSW",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT10SASPHX",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT11CHIDEN",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT11DALHOU",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT11MILCHA",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT11ORLCLE",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT12BKNWAS",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT12LIOPOR",
+   "not two NBA teams"
+  ],
+  [
+   "KXNBAGAME-26OCT12MINNYK",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT12OKCATL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT12SASUTA",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT13CLEORL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT13GSWLAL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT13INDOKC",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT13NYKTOR",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT13PORSAC",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT14BKNMIA",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT14CHABOS",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT14CHIMIL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT14DENLAC",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT14DETMIN",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT14NOPDAL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT14PHXSAS",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT15OKCHOU",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT15TORNYK",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT16ATLDAL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT16BOSPHI",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT16CHAMEM",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT16DENLAL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT16MIAORL",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT16MILIND",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT16MINCHI",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT16PORGSW",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT16SACSAS",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT16TORDET",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT16UTAPHX",
+   "preseason"
+  ],
+  [
+   "KXNBAGAME-26OCT16WASNOP",
+   "preseason"
+  ]
+ ],
+ "holdout_games": 534
+}

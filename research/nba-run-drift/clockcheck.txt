@@ -1,0 +1,8 @@
+2025 postseason: 8 close games; best shift +5s, correlation 0.71 (no shift 0.65, 60s+ away -0.03)
+   per game: 25APR15MEMGSW +5s (0.75), 25APR19LACDEN +5s (0.69), 25APR21LACDEN +5s (0.76), 25APR28HOUGSW +5s (0.68), 25APR29DETNYK +5s (0.67), 25APR30MINLAL +5s (0.70), 25MAY09OKCDEN +0s (0.71), 25JUN13OKCIND +0s (0.83)
+2025-26 regular: 8 close games; best shift +0s, correlation 0.78 (no shift 0.78, 60s+ away -0.02)
+   per game: 25OCT21HOUOKC +0s (0.69), 25NOV16CHIUTA +0s (0.86), 25DEC02MEMSAS +0s (0.84), 25DEC26PHXNOP +0s (0.76), 26JAN14BKNNOP +0s (0.72), 26FEB07CLESAC +0s (0.80), 26MAR13NOPHOU +0s (0.61), 26APR09BOSNYK +0s (0.94)
+2025-26 postseason: 8 close games; best shift +0s, correlation 0.87 (no shift 0.87, 60s+ away -0.02)
+   per game: 26APR14MIACHA +0s (0.82), 26APR20MINDEN +0s (0.80), 26APR24BOSPHI +0s (0.90), 26APR24LALHOU +0s (0.90), 26APR27DETORL +0s (0.88), 26MAY06PHINYK +0s (0.92), 26MAY10SASMIN +0s (0.89), 26JUN08SASNYK +0s (0.86)
+2026-27 regular: 8 close games; best shift +0s, correlation 0.83 (no shift 0.83, 60s+ away -0.03)
+   per game: 26OCT21ATLORL +0s (0.86), 26OCT31PHICHA +0s (0.81), 26NOV12CHAPHX +0s (0.88), 26NOV20SACLAL +0s (0.83), 26NOV29LACGSW +0s (0.74), 26DEC07GSWNOP -5s (0.80), 26DEC18GSWTOR +0s (0.92), 26DEC23DALSAC +0s (0.84)
