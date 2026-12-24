@@ -86,6 +86,11 @@ git commit -m "Update webhook-server"
 
 Most application code changes happen inside the `webhook-server` submodule — refer to `webhook-server/CLAUDE.md` for development commands (build, lint, test) and detailed architecture.
 
+## Research
+
+`research/` holds one-off analyses, each with its own README. They are not deployed
+and share nothing with the apps.
+
 ## Backups
 
 `ops/backup-signs` (cron 03:30) backs up Mongo, bet-tracker, Home Assistant,

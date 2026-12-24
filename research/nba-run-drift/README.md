@@ -11,6 +11,7 @@ order code, and shares nothing with the bets app.
 bin/run python -m pytest -q -p no:cacheprovider   # fees, team mapping, signal and entry timing
 bin/run python -m nbadrift.fetch                  # download to cache/ (gitignored, resumable)
 bin/run python -m nbadrift.clockcheck | tee clockcheck.txt
+bin/run python -m nbadrift.align                  # every game's ESPN clock vs prices -> align.json
 bin/run python -m nbadrift.run dev                # first 70% of games -> dev.json
 bin/run python -m nbadrift.run sensitivity        # first 70% only -> sensitivity.json
 bin/run python -m nbadrift.run final              # last 30%, once -> holdout.json
@@ -32,5 +33,9 @@ before it ran; `holdout.json` records a hash of the code that scored it.
   or the settlement value if there is none), or hold to settlement.
 - **Fee**: 0.07 x P x (1-P) per contract, unrounded, on each market order. None at
   settlement.
+- **Quotes**: Kalshi writes no candle for a minute in which nothing changed. In a
+  decided game (97+ bid or 3- ask) the last quote is carried forward; any other
+  gap counts as missing.
+- **Split**: games through April 15, 2026 are the first 70%.
 - **New high** (second test): a 4th-quarter minute whose opening midpoint is 40%+
   and above every earlier in-game minute's, for a team priced 20-35% before tip-off.

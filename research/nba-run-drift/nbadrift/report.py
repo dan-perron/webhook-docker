@@ -85,6 +85,10 @@ def main():
     for r in (4, 5, 6, 8):
         for side in ('FOLLOW', 'FADE'):
             L.append(f'| {r}+ | {side} | ' + ' | '.join(ci(at[r, side, d, 5]['net']) for d in (0, 30, 60, 120)) + ' |')
+    late = [s for s in pos if s['delay'] > 0]
+    L += ['', f'**{len(pos) - len(late)} of the {len(pos)} positive combinations use a 0-second delay.** ESPN stamps a play within about 5 seconds of the price jump, so those entries '
+          'are often at a price that has not yet reacted to the basket. That is a race against people at the arena and faster feeds, not a price you could expect to get. '
+          f'With a delay of 30 seconds or more, {len(late) or "none"} were positive.']
     L += ['', 'After-cost ¢ per contract, 5+ run, 60 s delay:', '', '| Side | 1 min | 3 min | 5 min | 10 min | settlement |', '|---|--:|--:|--:|--:|--:|']
     for side in ('FOLLOW', 'FADE'):
         L.append(f'| {side} | ' + ' | '.join(ci(at[5, side, 60, h]['net']) for h in (1, 3, 5, 10, None)) + ' |')
@@ -101,6 +105,11 @@ def main():
         L.append('')
     L += ['## Data', '', f'{dev["games"] + held["games"]} games used ({counts(dev["seasons"])}). Dropped Kalshi events: {counts(dev["dropped"])}. Every one is listed in `dev.json`.', '',
           '### Are the ESPN timestamps real?', '', 'Correlation of each scoring play with Kalshi trade-price moves, shifting the stamps in time. A positive shift means the price moved after the stamp.', '', '```', load('clockcheck.txt'), '```', '',
+          'Every game was then checked the same way against minute candles (`align.json`). ESPN was 24 hours late on Oct 28-30, 2025 (three more games, on Nov 15 and Jan 14, also had stamps over five hours past the start) and an hour off in some games on clock-change days (Mar 8 and Nov 1, 2026). Those games are dropped.', '',
+          '### What changed after the first look', '',
+          'After a first run on the first 70%, and before the last 30% was scored, I fixed four data problems. None changed the signal, entry or exit rules. '
+          'Exits now sell to any bid (a 99¢ bid with nothing offered had been counted as settled). Frozen quotes in decided games are carried forward, which stopped 51 mostly lopsided games being dropped. '
+          'Games with wrong ESPN clocks are dropped. The split was pinned to a date so none of this could move a game across it. FOLLOW with the 5-minute exit went from -3.1¢ to -3.2¢.', '',
           '### Five sample trades (FOLLOW, 5-minute exit; US Eastern)', '']
     hm = lambda t: dt.datetime.fromtimestamp(t, ZoneInfo('America/New_York')).strftime('%H:%M:%S')
     L += ['| Game | Triggering play | Clock | Margin (home) | Play and signal | Entry | Gap | Bid/ask in | Exit | Bid out | Net ¢ |', '|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|']
