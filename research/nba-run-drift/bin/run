@@ -1,0 +1,7 @@
+#!/bin/bash
+# Run a command in the research container, e.g. bin/run python -m nbadrift.fetch
+set -e
+cd "$(dirname "$0")/.."
+docker build -q -t nba-run-drift . >/dev/null
+exec docker run -i --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e MPLCONFIGDIR=/tmp \
+  -e PYTHONUNBUFFERED=1 -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD":/work -w /work nba-run-drift "$@"
