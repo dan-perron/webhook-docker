@@ -165,8 +165,12 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
 - NFL yardage and receptions (`PropSpec.normal`): final stat is normal. Mean
   = line + SD Φ⁻¹(P(over)); live mean = stat + mean x f, SD x √f. SDs only in
   config `props.nfl.sd` (71 / 35 / 39 yards, 2.4 catches: pooled within-player
-  SD of regulars, 2026 weeks 1-15), no default in code. Yardage can fall, so
-  an over is never settled early; negative yardage isn't floored at 0.
+  SD of regulars, 2026 weeks 1-15), no default in code. Yards still to come
+  are clamped at 0 in the probability (`normalOverUnder` `current`), so past
+  the line over = 1 and under = 0. Yardage can fall, so nothing settles before
+  the final and a stat back under the line is priced normally again; negative
+  yardage isn't floored at 0. Any live over/under past its line carries the
+  note "over the line, settles at final" (`overLineNote`).
 - Pick6 entries (`betType: 'pickem'`; `src/domain/pickem.ts`): 2-8 More/Less
   picks stored as `player_prop` legs (over = More, under = Less) with
   `pregame_p` (as entered, never de-vigged), `multiplier` (shown only) and

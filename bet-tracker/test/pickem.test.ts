@@ -55,6 +55,8 @@ const NFL: Partial<PropParams> = {
   },
 };
 
+const OVER = 'over the line, settles at final';
+
 // Φ from a normal table.
 const PHI = { 0.5: 0.6915, 1: 0.8413, 2: 0.9772 };
 
@@ -133,11 +135,16 @@ describe('NFL yardage model', () => {
       );
     const ahead = at(64);
     const after = at(58);
-    // 64 -> (67.78 - 60.5)/7.5 = 0.971, Φ = 0.834.
-    expect(ahead).toMatchObject({ status: 'open', model: 'prop_live' });
-    expect(ahead.outcome.win).toBeCloseTo(0.834, 2);
+    // 64 is past 60.5: P = 1 while it stays there, but still open.
+    expect(ahead).toMatchObject({
+      status: 'open',
+      model: 'prop_live',
+      outcome: { win: 1, push: 0 },
+      inputs: { note: OVER },
+    });
     // 58 -> (61.78 - 60.5)/7.5 = 0.171, Φ = 0.568.
     expect(after.outcome.win).toBeCloseTo(0.568, 2);
+    expect(after.inputs.note).toBeUndefined();
     // Final below the line after having been above it: lost.
     expect(
       evaluateProp(
@@ -148,6 +155,62 @@ describe('NFL yardage model', () => {
         NFL
       ).status
     ).toBe('lost');
+  });
+
+  it('just over the line with lots of time left: Less 0, More 1, open', () => {
+    for (const [propType, key, ln, now] of [
+      ['passing_yards', 'passingYards', 268.5, 269],
+      ['rushing_yards', 'rushingYards', 60.5, 61],
+      ['receiving_yards', 'receivingYards', 60.5, 61],
+      ['receptions', 'receptions', 4.5, 5],
+    ] as const)
+      for (const kind of ['over', 'under'] as const)
+        expect(
+          evaluateProp(
+            rush({ propType, kind, line: ln }),
+            live(0.75),
+            box([line({ [key]: now })]),
+            0.5,
+            NFL
+          )
+        ).toMatchObject({
+          status: 'open',
+          model: 'prop_live',
+          outcome: { win: kind === 'over' ? 1 : 0, push: 0 },
+          inputs: { note: OVER },
+        });
+  });
+
+  it('back under the line: Less is priced normally again', () => {
+    const at = (yds: number) =>
+      evaluateProp(
+        rush({ kind: 'under' }),
+        live(1 / 16),
+        box([line({ rushingYards: yds })]),
+        0.5,
+        NFL
+      );
+    expect(at(62).outcome.win).toBe(0);
+    // 58 -> 1 - Φ(0.171) = 0.432 (the More case is worked below).
+    expect(at(58).outcome.win).toBeCloseTo(0.432, 2);
+    expect(at(58).inputs.note).toBeUndefined();
+  });
+
+  it('exactly on a whole-number line: Less can only push', () => {
+    // 60 yards, line 60, 1/4 left: mean 60 + 15 = 75, SD 15. More needs 61+:
+    // Φ((75 - 60.5)/15) = Φ(0.967) = 0.833; the rest is the push.
+    const at = (kind: 'over' | 'under') =>
+      evaluateProp(
+        rush({ kind, line: 60 }),
+        live(0.25),
+        box([line({ rushingYards: 60 })]),
+        0.5,
+        NFL
+      );
+    expect(at('under').outcome.win).toBe(0);
+    expect(at('under').outcome.push).toBeCloseTo(0.167, 2);
+    expect(at('over').outcome.win).toBeCloseTo(0.833, 2);
+    expect(at('over').inputs.note).toBeUndefined();
   });
 
   it('stays open until ESPN marks the box score final', () => {
@@ -174,7 +237,7 @@ describe('NFL yardage model', () => {
     expect(r.inputs['rushing yards']).toBe(-3);
   });
 
-  it('receptions past the line are decided (they never fall), settled at final', () => {
+  it('receptions past the line are 1 / 0, settled at final', () => {
     const leg = rush({ propType: 'receptions', line: 4.5 });
     const players = [line({ receptions: 5 })];
     const over = evaluateProp(leg, live(0.5), box(players), 0.5, NFL);
@@ -281,6 +344,14 @@ describe('Pick6 touchdown picks', () => {
         0.64
       ).outcome.win
     ).toBe(0);
+    expect(
+      evaluateProp(
+        td('under'),
+        live(0.5),
+        box([line({ rushingTouchdowns: 1 })]),
+        0.64
+      )
+    ).toMatchObject({ status: 'open', inputs: { note: OVER } });
   });
 });
 
@@ -620,6 +691,21 @@ describe('Pick6 settlement', () => {
 });
 
 describe('Pick6 over MCP and the web page', () => {
+  /** The open bets page, logged in. */
+  const page = async () => {
+    const app = createApp(services, {
+      appToken: 't',
+      publicOrigin: 'https://djperron.com',
+      now: () => clock,
+    });
+    const login = await app.request('/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ app_token: 't' }).toString(),
+    });
+    const cookie = login.headers.get('set-cookie')!.split(';')[0]!;
+    return (await app.request('/', { headers: { cookie } })).text();
+  };
   let call: <T>(
     name: string,
     args: Record<string, unknown>
@@ -699,6 +785,33 @@ describe('Pick6 over MCP and the web page', () => {
     expect(s.data).toMatchObject({ status: 'won', payout: 72.25 });
   });
 
+  it('a pick over the line: note on the leg and page, entry open at 0', async () => {
+    useRoutes(LIVE);
+    clock = new Date('2026-10-11T18:20:00.000Z');
+    // Love has 100 passing yards with the 2nd quarter still on.
+    const id = await add(
+      entry([
+        watson({
+          player: 'Jordan Love',
+          stat: 'passing_yards',
+          side: 'less',
+          line: 99.5,
+        }),
+        watson(),
+      ])
+    );
+    await tracker.tick();
+    expect(view(id)).toMatchObject({ status: 'open', now: { pWin: 0 } });
+    expect(view(id).legs[0]).toMatchObject({
+      status: 'open',
+      pWin: 0,
+      prop: { note: OVER },
+    });
+    const html = await page();
+    expect(html).toContain(`Jordan Love: 100 passing yards · ${OVER}`);
+    expect(html).toContain(`Christian Watson: 1 TD · ${OVER}`);
+  });
+
   it('the page shows each pick: More/Less, line, stat so far and P', async () => {
     useRoutes(LIVE);
     clock = new Date('2026-10-11T18:20:00.000Z');
@@ -709,18 +822,7 @@ describe('Pick6 over MCP and the web page', () => {
       ])
     );
     await tracker.tick();
-    const app = createApp(services, {
-      appToken: 't',
-      publicOrigin: 'https://djperron.com',
-      now: () => clock,
-    });
-    const login = await app.request('/login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ app_token: 't' }).toString(),
-    });
-    const cookie = login.headers.get('set-cookie')!.split(';')[0]!;
-    const html = await (await app.request('/', { headers: { cookie } })).text();
+    const html = await page();
     expect(html).toContain('Jordan Love More 220.5 passing yards');
     expect(html).toContain('Jordan Love: 100 passing yards');
     expect(html).toContain('Christian Watson More 0.5 rush+rec TDs');

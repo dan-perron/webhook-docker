@@ -293,11 +293,11 @@ function propText(l: LegView): string | null {
     const s = `${l.prop.player}: ${l.prop.stat.value} ${l.prop.stat.name}`;
     return l.prop.note ? `${s} · ${l.prop.note}` : s;
   }
-  if (l.prop.note) return l.prop.note;
+  if (l.prop.note && !l.prop.touchdowns) return l.prop.note;
   if (l.prop.touchdowns == null) return null;
   const n = l.prop.touchdowns;
   return n > 0
-    ? `${l.prop.player}: ${n} TD${n > 1 ? 's' : ''}`
+    ? `${l.prop.player}: ${n} TD${n > 1 ? 's' : ''}${l.prop.note ? ` · ${l.prop.note}` : ''}`
     : `${l.prop.player}: no TD${l.live!.status === 'final' ? '' : ' yet'}`;
 }
 
