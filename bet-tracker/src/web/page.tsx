@@ -273,10 +273,17 @@ export function Summary({ d }: { d: Dashboard }) {
 }
 
 function priceLine(b: BetView) {
+  if (b.pickem) {
+    const p = b.pickem;
+    const boost = b.boost
+      ? ` → ${usd(p.boostedMinPayout)} (${b.boost.pct}% winnings boost)`
+      : '';
+    return `Minimum payout ${usd(p.minPayout)}${boost}`;
+  }
   const boost = b.boost
     ? ` → ${b.boost.boostedPriceAmerican != null ? american(b.boost.boostedPriceAmerican) : '?'} (${b.boost.pct}% ${b.boost.kind.replace(/_/g, ' ')})`
     : '';
-  return `${american(b.priceAmerican)}${boost}`;
+  return `${american(b.priceAmerican!)}${boost}`;
 }
 
 /** A player prop's box score so far, once its game has started. */
@@ -348,12 +355,23 @@ function LegRow({
   return (
     <li class={`leg ${l.status === 'open' ? 'idle' : t.tone}`}>
       <div class="body">
-        {showSelection ? <div class="sel">{l.selection}</div> : null}
+        {showSelection ? (
+          <div class="sel">
+            {l.selection}
+            {l.pick?.gimme ? <span class="origin-badge">Gimme</span> : null}
+          </div>
+        ) : null}
         {state ? <div class="state">{state}</div> : null}
         {prop ? <div class="sit">{prop}</div> : null}
       </div>
       {showP ? (
-        <span class="p">{l.status === 'open' ? pct(l.pWin) : t.label}</span>
+        <span class="p">
+          {l.pick?.dropped
+            ? 'Dropped'
+            : l.status === 'open'
+              ? pct(l.pWin ?? l.pick?.pregameP ?? null)
+              : t.label}
+        </span>
       ) : null}
     </li>
   );
@@ -471,7 +489,7 @@ export function BetCard({
         <div class="title">
           {b.status === 'open' && b.legs.length > 1 ? (
             <div class="ticket-status">
-              {won} of {b.legs.length} legs won
+              {won} of {b.legs.length} {b.pickem ? 'picks' : 'legs'} won
             </div>
           ) : null}
           <div class="label">{b.label}</div>
@@ -501,7 +519,9 @@ export function BetCard({
             {b.status === 'open'
               ? b.bonusBet
                 ? 'To pay if won'
-                : 'Total return if won'
+                : b.pickem
+                  ? 'Pays at least'
+                  : 'Total return if won'
               : 'Returned'}
           </span>
           <strong>{usd(b.status === 'open' ? b.payout : b.now.value)}</strong>
@@ -524,6 +544,12 @@ export function BetCard({
           </div>
         ) : null}
       </div>
+      {b.pickem?.needsSettling ? (
+        <div class="note pick-alert" role="status">
+          Pick6 drops a pick here and lowers the payout: settle this entry by
+          hand. P(win) covers the other picks; the payout shown is too high.
+        </div>
+      ) : null}
       {hedgeable(b) ? (
         <a class="hedge-link" href={url(`/hedge/${b.id}`)}>
           Last leg: is a hedge worth it?
@@ -533,7 +559,7 @@ export function BetCard({
       {completedGroups.length ? (
         <details class="ticket-details" id={`completed-legs-${b.id}`}>
           <summary id={`completed-legs-toggle-${b.id}`}>
-            Completed legs (
+            Completed {b.pickem ? 'picks' : 'legs'} (
             {completedGroups.reduce((n, ls) => n + ls.length, 0)})
           </summary>
           {completedGroups.map(renderGame)}
@@ -583,6 +609,13 @@ export function BetCard({
             Price-based estimate: unmatched legs, futures and unsupported props
             use entered prices, not a live game model.
           </div>
+        ) : b.pickem ? (
+          b.pickem.picksShareGame ? (
+            <div class="note">
+              Picks share a game and may be correlated; P(win) multiplies them
+              as if they were independent.
+            </div>
+          ) : null
         ) : b.sameGameEventIds.length ? (
           <div class="note">
             Same-game legs priced together from one game model.
@@ -592,7 +625,10 @@ export function BetCard({
           <ul class="leg-prices">
             {b.legs.map((l) => (
               <li>
-                {l.selection} · {american(l.priceAmerican)}
+                {l.selection} ·{' '}
+                {l.pick
+                  ? `${l.pick.multiplier}x · ${pct(l.pick.pregameP)} pregame${l.pick.gimme ? ' · Gimme' : ''}`
+                  : american(l.priceAmerican!)}
                 {l.close?.price != null
                   ? ` · closed ${american(l.close.price)}`
                   : ''}

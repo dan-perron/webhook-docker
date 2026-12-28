@@ -209,6 +209,20 @@ const config = {
       upTo200: envNumber('PROP_HOLD', 0.07),
       above200: envNumber('PROP_HOLD_LONG', 0.12),
     },
+    // NFL yardage and receptions: SD of a player's full-game stat around his
+    // expectation. Live it shrinks with sqrt(game left). Measured as the
+    // pooled game-to-game SD within a player, 2026 weeks 1-15 (224 ESPN box
+    // scores, players with 8+ games who average 150+ passing, 45+ rushing or
+    // receiving yards, 4+ receptions). Lower-volume players vary less (about
+    // 16-26 yards at 10-45 a game), so theirs is overstated.
+    nfl: {
+      sd: {
+        passing_yards: 71,
+        rushing_yards: 35,
+        receiving_yards: 39,
+        receptions: 2.4,
+      },
+    },
     // NBA live props: minutes assumed before a player has any, and the
     // weight (in games) of the pregame rate against his pace so far.
     nba: { expectedMinutes: 32, priorWeight: 0.5 },

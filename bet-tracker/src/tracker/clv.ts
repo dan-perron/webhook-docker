@@ -1,3 +1,4 @@
+import { isPickem } from '../domain/pickem.js';
 import type { BetRow, EventRow, LegRow } from '../db/schema.js';
 import { valueBet } from '../domain/value.js';
 import { isMarginSport } from '../models/prior.js';
@@ -268,6 +269,8 @@ export function legPriceMove(l: LegRow): {
   recToPlaced: number | null;
   placedToClose: number | null;
 } {
+  // A Pick6 pick has no price.
+  if (l.pregameP != null) return { recToPlaced: null, placedToClose: null };
   const placed = americanToDecimal(l.priceAmerican);
   const bookClose = parseClose(l)?.book?.price;
   return {
@@ -312,6 +315,8 @@ export function betClose(bet: BetRow, legRows: LegRow[]): BetClose {
     atClose: { pWin: null, valueCents: null, evCents: null, source },
     clv: null,
   });
+  // Pick6 has no market price to close against.
+  if (isPickem(bet)) return { atClose: null, clv: null };
   if (bet.placedLive) return blocked('live');
   const ids = legRows.flatMap((l) => (l.eventId ? [l.eventId] : []));
   if (new Set(ids).size < ids.length) return blocked('unsupported');

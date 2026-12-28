@@ -134,7 +134,8 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
   only ("Georgia" vs Georgia State).
 - Player props (`market: 'player_prop'`; `src/models/props.ts`):
   `PROP_SPECS` per prop type (sport, selections, line, stat keys,
-  dispersion, MLB role): NFL `anytime_td`; NBA points, rebounds, assists,
+  dispersion, MLB role): NFL `anytime_td`, passing_yards,
+  rushing_yards, receiving_yards, receptions; NBA points, rebounds, assists,
   threes, pra; MLB home_runs (yes = over 0.5, "to hit a HR"), total_bases,
   hits, pitcher_strikeouts, pitcher_outs. Leg columns `prop_type`/
   `player_name`, with `selectionTeam` = the player's team (matching
@@ -161,6 +162,25 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
   (`prop_unverified`) for `settle_bet` (legId settles one leg; manual legs
   survive recompute). No joint model covers a prop, so a same-game parlay
   with an open prop is `book_implied`.
+- NFL yardage and receptions (`PropSpec.normal`): final stat is normal. Mean
+  = line + SD Φ⁻¹(P(over)); live mean = stat + mean x f, SD x √f. SDs only in
+  config `props.nfl.sd` (71 / 35 / 39 yards, 2.4 catches: pooled within-player
+  SD of regulars, 2026 weeks 1-15), no default in code. Yardage can fall, so
+  an over is never settled early; negative yardage isn't floored at 0.
+- Pick6 entries (`betType: 'pickem'`; `src/domain/pickem.ts`): 2-8 More/Less
+  picks stored as `player_prop` legs (over = More, under = Less) with
+  `pregame_p` (as entered, never de-vigged), `multiplier` (shown only) and
+  `gimme`; `pregame_p` non-null = a pick. `price_american` is 0 on both rows
+  (NOT NULL columns), null in views. `stated_payout_cents` = the minimum
+  BEFORE the boost; boostKind `winnings_boost` multiplies the whole payout;
+  `actual_payout_cents` (settle_bet / update_bet, won only) replaces it.
+  P(win) = product of the picks, same game included (`pick_product`, flag
+  `pickem.picksShareGame`), never `book_implied`. Status via
+  `statusFromLegs` (not `betStatus`): a miss loses at once; a dropped pick
+  (`isDroppedPick`: no box score line, DNP, void, tie) keeps the entry open
+  with `needsSettling`. TD picks are More/Less 0.5, rushing + receiving only.
+  Input: `pickemInputSchema`; MCP `add_bet` type-checks the flat
+  `addBetInputSchema`, then `addBet` picks the real one. No CLV.
 - First field goal type (`market: 'first_fg_type'`, DK "Quick Hits"; NBA
   and NCAAB; `src/models/firstFg.ts`): selection `made2` | `made3` with
   `selectionTeam` the team, no line. Pregame P(first make is a 3) =

@@ -81,6 +81,10 @@ export const isGameMarket = (m: Market) =>
  */
 export const PROP_TYPES = [
   'anytime_td',
+  'passing_yards',
+  'rushing_yards',
+  'receiving_yards',
+  'receptions',
   // NBA
   'points',
   'rebounds',
@@ -150,13 +154,19 @@ export const BET_STATUSES = ['open', 'won', 'lost', 'push', 'void'] as const;
 export type BetStatus = (typeof BET_STATUSES)[number];
 export type LegStatus = BetStatus;
 
-export const BET_TYPES = ['single', 'parlay'] as const;
+/**
+ * pickem = a DraftKings Pick6 entry: 2-8 More/Less player picks (legs, market
+ * player_prop), a stake and a minimum payout, no American odds.
+ */
+export const BET_TYPES = ['single', 'parlay', 'pickem'] as const;
 export type BetType = (typeof BET_TYPES)[number];
 
 export const BOOST_KINDS = [
   'profit_boost',
   'boost_builder',
   'live_boost',
+  // Pick6: multiplies the whole payout (6x + 50% = 9x), not just the profit.
+  'winnings_boost',
 ] as const;
 export type BoostKind = (typeof BOOST_KINDS)[number];
 
@@ -168,6 +178,8 @@ export const PRIOR_SOURCES = [
   'neutral',
   // Player props: the leg's own price, de-vigged with an assumed prop hold.
   'entered_price',
+  // Pick6 picks: the pregame P(win) Dan entered.
+  'entered_p',
   // First field goal type: the team's season shooting rates (ESPN).
   'team_stats',
 ] as const;

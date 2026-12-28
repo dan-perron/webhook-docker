@@ -2,7 +2,7 @@ import { asc, inArray } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { listPromos, promoBetIds, type PromoFilter } from '../db/promos.js';
 import { bets, legs, type PromoRow } from '../db/schema.js';
-import { selectionLabel } from './views.js';
+import { betLabel } from './views.js';
 
 // Read model for promos (MCP and web). Money in dollars, odds American,
 // times ISO (UTC).
@@ -68,10 +68,7 @@ function betRefs(db: Db, ids: number[]): Map<number, PromoBetRef> {
         b.id,
         {
           id: b.id,
-          label:
-            own.length === 1
-              ? selectionLabel(own[0]!)
-              : `${own.length}-leg parlay`,
+          label: betLabel(b.betType, own),
           status: b.status,
         },
       ];

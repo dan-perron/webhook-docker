@@ -4,9 +4,14 @@ import {
   parlayDecimal,
   payoutCents,
 } from '../odds/math.js';
-import type { BetStatus } from './types.js';
+import { isPickem, pickemMinPayoutCents } from './pickem.js';
+import type { BetStatus, BetType } from './types.js';
 
 export interface PayoutBet {
+  /** 'pickem': statedPayoutCents is the minimum before any boost. */
+  betType?: BetType;
+  /** Pickem: what a won entry actually paid, once entered. */
+  actualPayoutCents?: number | null;
   stakeCents: number;
   priceAmerican: number;
   boostPct: number | null;
@@ -48,7 +53,13 @@ export interface PayoutLeg {
 }
 
 export type PayoutSource =
-  'stated' | 'boosted_price' | 'price' | 'recomputed_after_push';
+  | 'stated'
+  | 'boosted_price'
+  | 'price'
+  | 'recomputed_after_push'
+  // Pickem: the minimum shown (boost applied), or what it actually paid.
+  | 'minimum'
+  | 'actual';
 
 export interface Payout {
   /**
@@ -83,6 +94,10 @@ function fromDecimal(bet: PayoutBet, decimal: number): number {
  * factor, with the same boost percentage applied.
  */
 export function winPayout(bet: PayoutBet, legs: PayoutLeg[]): Payout {
+  if (isPickem(bet))
+    return bet.actualPayoutCents != null
+      ? { cents: bet.actualPayoutCents, source: 'actual' }
+      : { cents: pickemMinPayoutCents(bet), source: 'minimum' };
   const dropped = legs.filter(
     (l) => l.status === 'push' || l.status === 'void'
   );
@@ -121,6 +136,8 @@ export function winPayout(bet: PayoutBet, legs: PayoutLeg[]): Payout {
  * is ignored here.
  */
 export function unboostedWinPayout(bet: PayoutBet, legs: PayoutLeg[]): Payout {
+  if (isPickem(bet))
+    return { cents: bet.statedPayoutCents ?? 0, source: 'minimum' };
   return winPayout(
     {
       ...bet,

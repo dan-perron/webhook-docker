@@ -1,9 +1,15 @@
 import { and, asc, count, eq, inArray, isNull } from 'drizzle-orm';
+import type { z } from 'zod';
 import {
+  type addBetInputSchema,
   betInputSchema,
   legInputSchema,
+  pickemInputSchema,
+  pickInputSchema,
   type BetInput,
   type LegInput,
+  type ParsedPick,
+  type PickemInput,
 } from '../domain/betInput.js';
 import {
   resolvesSide,
@@ -12,7 +18,8 @@ import {
   type BetStatus,
   type OriginFilter,
 } from '../domain/types.js';
-import { betStatus } from '../domain/value.js';
+import { isPickem } from '../domain/pickem.js';
+import { statusFromLegs } from '../domain/value.js';
 import { sideOfTeam } from '../tracker/orientation.js';
 import type { DbOrTx } from './client.js';
 import { linkPromoBets } from './promos.js';
@@ -125,6 +132,88 @@ export function createBet(db: DbOrTx, input: BetInput): BetWithLegs {
   });
 }
 
+/** MCP add_bet's input: a Pick6 entry (type pickem) or a sportsbook bet. */
+export function addBet(
+  db: DbOrTx,
+  { type, picks, minPayout, ...rest }: z.output<typeof addBetInputSchema>
+): BetWithLegs {
+  if (type === 'pickem')
+    return createPickem(db, {
+      ...rest,
+      type,
+      picks,
+      minPayout,
+    } as PickemInput);
+  if (picks || minPayout != null)
+    throw new Error('picks and minPayout are for type "pickem"');
+  return createBet(db, rest as BetInput);
+}
+
+/** A validated pick's leg columns: an over/under player prop with no price. */
+export function pickColumns(p: ParsedPick) {
+  const [a, b] = p.participants;
+  return {
+    sport: p.sport,
+    eventDate: p.eventDate,
+    eventLabel: p.eventLabel ?? `${a} v ${b}`,
+    participantA: a,
+    participantB: b,
+    market: 'player_prop' as const,
+    propType: p.stat,
+    playerName: p.player,
+    selectionKind: p.side === 'more' ? ('over' as const) : ('under' as const),
+    selectionTeam: p.team,
+    line: p.line,
+    priceAmerican: 0,
+    pregameP: p.pregameP,
+    multiplier: p.multiplier,
+    gimme: p.gimme,
+  };
+}
+
+/** Validate a Pick6 entry and insert it with its picks (unmatched legs). */
+export function createPickem(db: DbOrTx, input: PickemInput): BetWithLegs {
+  const parsed = pickemInputSchema.parse(input);
+  return db.transaction((tx) => {
+    const bet = tx
+      .insert(bets)
+      .values({
+        book: parsed.book,
+        externalBetId: parsed.externalBetId ?? null,
+        placedAt: parsed.placedAt
+          ? new Date(parsed.placedAt).toISOString()
+          : null,
+        placedLive: parsed.placedLive,
+        stakeCents: toCents(parsed.stake),
+        betType: 'pickem',
+        priceAmerican: 0,
+        boostPct: parsed.boostPct ?? null,
+        boostKind: parsed.boostPct != null ? 'winnings_boost' : null,
+        statedPayoutCents: toCents(parsed.minPayout),
+        bonusBet: parsed.bonusBet,
+        feeCents: parsed.feeCents ?? null,
+        tokenInfo: parsed.tokenInfo ?? null,
+        notes: parsed.notes ?? null,
+        origin: parsed.origin ?? null,
+        recommendedAt: parsed.recommendedAt
+          ? new Date(parsed.recommendedAt).toISOString()
+          : null,
+      })
+      .returning()
+      .get();
+    const legRows = parsed.picks.map((p, i) =>
+      tx
+        .insert(legs)
+        .values({ betId: bet.id, legIndex: i, ...pickColumns(p) })
+        .returning()
+        .get()
+    );
+    for (const promoId of parsed.promoIds ?? [])
+      linkPromoBets(tx, promoId, [bet.id]);
+    return { bet, legs: legRows };
+  });
+}
+
 export function getBet(db: DbOrTx, id: number): BetWithLegs | undefined {
   const bet = db.select().from(bets).where(eq(bets.id, id)).get();
   if (!bet) return undefined;
@@ -192,6 +281,10 @@ export interface BetUpdate {
   boostKind?: BetRow['boostKind'];
   boostedPrice?: number | null;
   statedPayout?: number | null;
+  /** Pickem: the minimum payout before any boost (dollars). */
+  minPayout?: number;
+  /** Pickem: what a won entry paid (dollars); null clears. */
+  actualPayout?: number | null;
   bonusBet?: boolean;
   /** Per-wager fee in cents; null clears. */
   feeCents?: number | null;
@@ -211,6 +304,38 @@ export function updateBet(
   u: BetUpdate
 ): BetWithLegs | undefined {
   const set: Partial<typeof bets.$inferInsert> = {};
+  const current = db.select().from(bets).where(eq(bets.id, id)).get();
+  if (!current) return undefined;
+  if (isPickem(current)) {
+    if (
+      u.price !== undefined ||
+      u.boostedPrice !== undefined ||
+      u.statedPayout !== undefined
+    )
+      throw new Error(
+        'A pickem entry has no price, boostedPrice or statedPayout: use minPayout, boostPct and actualPayout'
+      );
+    if (u.boostKind != null && u.boostKind !== 'winnings_boost')
+      throw new Error('A pickem entry takes boostKind winnings_boost only');
+    if (u.actualPayout != null && current.status !== 'won')
+      throw new Error(
+        `Bet ${id} is ${current.status}: actualPayout is for a won entry (settle_bet won with actualPayout)`
+      );
+    // The kind follows the percent.
+    if (u.boostPct !== undefined)
+      set.boostKind = u.boostPct == null ? null : 'winnings_boost';
+  } else {
+    if (u.minPayout !== undefined || u.actualPayout !== undefined)
+      throw new Error(
+        'minPayout and actualPayout are for pickem entries (use statedPayout)'
+      );
+    if (u.boostKind === 'winnings_boost')
+      throw new Error('winnings_boost is for pickem entries only');
+  }
+  if (u.minPayout !== undefined) set.statedPayoutCents = toCents(u.minPayout);
+  if (u.actualPayout !== undefined)
+    set.actualPayoutCents =
+      u.actualPayout == null ? null : toCents(u.actualPayout);
   if (u.book !== undefined) set.book = u.book;
   if (u.externalBetId !== undefined) set.externalBetId = u.externalBetId;
   if (u.placedAt !== undefined)
@@ -219,7 +344,8 @@ export function updateBet(
   if (u.stake !== undefined) set.stakeCents = toCents(u.stake);
   if (u.price !== undefined) set.priceAmerican = u.price;
   if (u.boostPct !== undefined) set.boostPct = u.boostPct;
-  if (u.boostKind !== undefined) set.boostKind = u.boostKind;
+  if (u.boostKind !== undefined && !isPickem(current))
+    set.boostKind = u.boostKind;
   if (u.boostedPrice !== undefined) set.boostedPriceAmerican = u.boostedPrice;
   if (u.statedPayout !== undefined)
     set.statedPayoutCents =
@@ -261,20 +387,48 @@ export function updateBet(
  * Record a result by hand (overrides what the legs say). A single bet's open
  * player prop, first field goal type or future leg takes the same result
  * (they may have no box score or plays to settle from; a future has no game
- * at all), so recomputes keep it.
+ * at all), so recomputes keep it. A pickem entry can take what it actually
+ * paid (dollars) when won; entering it on an entry already won keeps the
+ * settle time.
  */
 export function settleBet(
   db: DbOrTx,
   id: number,
-  result: Exclude<BetStatus, 'open'> | 'open'
+  result: Exclude<BetStatus, 'open'> | 'open',
+  actualPayout?: number
 ): BetWithLegs | undefined {
   const now = new Date().toISOString();
   return db.transaction((tx) => {
+    const before = tx.select().from(bets).where(eq(bets.id, id)).get();
+    if (!before) return undefined;
+    const pickem = isPickem(before);
+    if (actualPayout != null && !(pickem && result === 'won'))
+      throw new Error(
+        pickem
+          ? 'actualPayout goes with result won'
+          : 'actualPayout is for pickem entries (update_bet statedPayout otherwise)'
+      );
+    const settledAt =
+      result === 'open'
+        ? null
+        : pickem && before.status === result && before.settledAt
+          ? before.settledAt
+          : now;
     const updated = tx
       .update(bets)
       .set({
         status: result,
-        settledAt: result === 'open' ? null : now,
+        settledAt,
+        ...(pickem
+          ? {
+              actualPayoutCents:
+                actualPayout != null
+                  ? toCents(actualPayout)
+                  : result === 'won'
+                    ? before.actualPayoutCents
+                    : null,
+            }
+          : {}),
         updatedAt: now,
       })
       .where(eq(bets.id, id))
@@ -344,14 +498,15 @@ export function settleLeg(
     } else {
       settleLegRow(tx, leg, result, now);
     }
-    const status = betStatus(
+    const bet = tx.select().from(bets).where(eq(bets.id, leg.betId)).get()!;
+    const status = statusFromLegs(
+      bet.betType,
       tx
         .select({ status: legs.status })
         .from(legs)
         .where(eq(legs.betId, leg.betId))
         .all()
     );
-    const bet = tx.select().from(bets).where(eq(bets.id, leg.betId)).get()!;
     if (status !== bet.status)
       tx.update(bets)
         .set({
@@ -380,6 +535,10 @@ export interface LegUpdate {
   selection?: { kind: LegRow['selectionKind']; team?: string };
   /** The price when recommended (American); null clears. */
   recommendedPrice?: number | null;
+  /** Pickem picks only. */
+  pregameP?: number;
+  multiplier?: number;
+  gimme?: boolean;
 }
 
 /** The home/away teams of a leg's matched event or series, as stored. */
@@ -406,6 +565,9 @@ function matchedTeams(db: DbOrTx, leg: LegRow) {
 export function updateLeg(db: DbOrTx, legId: number, u: LegUpdate): LegRow {
   const leg = db.select().from(legs).where(eq(legs.id, legId)).get();
   if (!leg) throw new Error(`Leg ${legId} not found`);
+  if (leg.pregameP != null) return updatePick(db, leg, u);
+  if (u.pregameP != null || u.multiplier != null || u.gimme != null)
+    throw new Error('pregameP, multiplier and gimme are for pickem picks');
   if (leg.market === 'future') return updateFutureLeg(db, leg, u);
   const isProp = leg.market === 'player_prop';
   const selection = u.selection
@@ -498,6 +660,46 @@ export function updateLeg(db: DbOrTx, legId: number, u: LegUpdate): LegRow {
         .run();
     }
     return updated;
+  });
+}
+
+/**
+ * A Pick6 pick's line, side (selection over = More, under = Less), pregame P,
+ * multiplier or Gimme flag, re-validated like a new pick. A changed line or
+ * side drops its calibration snapshots.
+ */
+function updatePick(db: DbOrTx, leg: LegRow, u: LegUpdate): LegRow {
+  if (u.price !== undefined || u.recommendedPrice != null)
+    throw new Error('A pickem pick has no price: use pregameP');
+  const kind = u.selection?.kind ?? leg.selectionKind;
+  if (kind !== 'over' && kind !== 'under')
+    throw new Error('A pickem pick is over (More) or under (Less)');
+  const parsed = pickInputSchema.parse({
+    sport: leg.sport,
+    eventDate: leg.eventDate,
+    participants: [leg.participantA, leg.participantB],
+    eventLabel: leg.eventLabel,
+    player: leg.playerName,
+    team: leg.selectionTeam,
+    stat: leg.propType,
+    line: u.line !== undefined ? u.line : leg.line,
+    side: kind === 'over' ? 'more' : 'less',
+    multiplier: u.multiplier ?? leg.multiplier ?? 1,
+    pregameP: u.pregameP ?? leg.pregameP,
+    gimme: u.gimme ?? !!leg.gimme,
+  });
+  const cols = pickColumns(parsed);
+  return db.transaction((tx) => {
+    if (cols.line !== leg.line || cols.selectionKind !== leg.selectionKind)
+      tx.delete(predictionSnapshots)
+        .where(eq(predictionSnapshots.legId, leg.id))
+        .run();
+    return tx
+      .update(legs)
+      .set({ ...cols, updatedAt: new Date().toISOString() })
+      .where(eq(legs.id, leg.id))
+      .returning()
+      .get();
   });
 }
 

@@ -8,6 +8,7 @@ import type {
 } from '../gamestate/types.js';
 import { nameScore, normalizeName } from '../matching/match.js';
 import { devigSingle } from '../odds/math.js';
+import { normalCdf, normalQuantile } from './stats.js';
 import type { LegEvaluation } from './evaluate.js';
 import { certain, type Outcome } from './types.js';
 
@@ -44,6 +45,11 @@ export interface PropSpec {
   dispersion?: number;
   /** MLB: whose box score line (batting or pitching) counts. */
   role?: 'batter' | 'pitcher';
+  /**
+   * NFL yardage and receptions: the final stat is normal, with the per-stat
+   * SD from config (`props.nfl.sd`). `canFall`: yardage can go down.
+   */
+  normal?: { canFall: boolean };
 }
 
 export const PROP_SPECS: Record<PropType, PropSpec> = {
@@ -52,6 +58,38 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
     sport: 'nfl',
     selections: ['yes'],
     line: false,
+  },
+  passing_yards: {
+    label: 'passing yards',
+    sport: 'nfl',
+    selections: ['over', 'under'],
+    line: true,
+    stats: ['passingYards'],
+    normal: { canFall: true },
+  },
+  rushing_yards: {
+    label: 'rushing yards',
+    sport: 'nfl',
+    selections: ['over', 'under'],
+    line: true,
+    stats: ['rushingYards'],
+    normal: { canFall: true },
+  },
+  receiving_yards: {
+    label: 'receiving yards',
+    sport: 'nfl',
+    selections: ['over', 'under'],
+    line: true,
+    stats: ['receivingYards'],
+    normal: { canFall: true },
+  },
+  receptions: {
+    label: 'receptions',
+    sport: 'nfl',
+    selections: ['over', 'under'],
+    line: true,
+    stats: ['receptions'],
+    normal: { canFall: false },
   },
   points: {
     label: 'points',
@@ -157,6 +195,11 @@ export interface PropParams {
   anytimeTdHold: { upTo200: number; above200: number };
   /** Assumed two-way hold on an over/under prop price (and to hit a HR). */
   overUnderHold: { upTo200: number; above200: number };
+  /**
+   * NFL yardage and receptions: full-game SD per prop type. Lives only in
+   * config (config/default.cjs `props.nfl`); there is no default here.
+   */
+  nfl?: { sd: Partial<Record<PropType, number>> };
   nba: {
     /** Minutes a player is assumed to play (before he has any). */
     expectedMinutes: number;
@@ -246,9 +289,15 @@ export interface PlayerTouchdowns {
   plays: TouchdownPlay[];
 }
 
+/** A run or a catch (typed "Passing Touchdown", credited to the receiver). */
+const isRushRecPlay = (t: TouchdownPlay) =>
+  /^(rushing|passing|receiving)\b/i.test(t.type);
+
 /** Non-passing TDs from a box score line. */
-function boxTouchdowns(l: PlayerStatLine): number {
+function boxTouchdowns(l: PlayerStatLine, rushRecOnly: boolean): number {
   const s = l.stats;
+  if (rushRecOnly)
+    return (s.rushingTouchdowns ?? 0) + (s.receivingTouchdowns ?? 0);
   return (
     (s.rushingTouchdowns ?? 0) +
     (s.receivingTouchdowns ?? 0) +
@@ -267,20 +316,22 @@ function boxTouchdowns(l: PlayerStatLine): number {
 export function playerTouchdowns(
   stats: PlayerStats,
   player: string,
-  team: string | null
+  team: string | null,
+  rushRecOnly = false
 ): PlayerTouchdowns {
   const key = playerKey(player);
   const lines = playerLines(stats, player, team);
-  const plays = stats.touchdowns.filter(
+  const scored = stats.touchdowns.filter(
     (t) =>
       t.scorer != null &&
       playerKey(t.scorer) === key &&
       (!team || !t.team || sameTeam(t.team, team))
   );
-  const box = lines.reduce((n, l) => n + boxTouchdowns(l), 0);
+  const plays = rushRecOnly ? scored.filter(isRushRecPlay) : scored;
+  const box = lines.reduce((n, l) => n + boxTouchdowns(l, rushRecOnly), 0);
   return {
     count: Math.max(box, plays.length),
-    found: lines.length > 0 || plays.length > 0,
+    found: lines.length > 0 || scored.length > 0,
     plays,
   };
 }
@@ -294,6 +345,11 @@ export interface PropLeg {
   side?: Side | null;
   kind: SelectionKind;
   line: number | null;
+  /**
+   * A Pick6 pick: a touchdown pick is More/Less 0.5 and counts rushing and
+   * receiving TDs only (no returns, defense or fumble recoveries).
+   */
+  pick6?: boolean;
 }
 
 /**
@@ -335,7 +391,8 @@ export function evaluateProp(
 /**
  * Anytime TD: touchdowns arrive as a Poisson process over game time, with
  * the rate the pregame P(win) implies, P = 1 - e^-λ, so with a share f of
- * the game left and no TD yet P = 1 - (1 - pregame)^f. One TD wins.
+ * the game left and no TD yet P = 1 - (1 - pregame)^f. One TD wins. A Pick6
+ * Less pick (`under`) is the other side: a TD loses, else pregame^f.
  */
 function anytimeTd(
   leg: PropLeg,
@@ -343,7 +400,10 @@ function anytimeTd(
   stats: PlayerStats,
   pregame: number
 ): LegEvaluation {
-  const td = playerTouchdowns(stats, leg.player, leg.team);
+  const td = playerTouchdowns(stats, leg.player, leg.team, leg.pick6);
+  const less = leg.kind === 'under';
+  const scoredResult = less ? 'lost' : 'won';
+  const noneResult = less ? 'won' : 'lost';
   const plays = td.plays.map((p) =>
     `Q${p.period ?? '?'} ${p.clock ?? ''} ${p.type}`.replace(/\s+/g, ' ')
   );
@@ -355,15 +415,15 @@ function anytimeTd(
   if (state.status === 'final' && stats.final) {
     if (td.count > 0)
       return {
-        outcome: certain('won'),
-        status: 'won',
+        outcome: certain(scoredResult),
+        status: scoredResult,
         model: 'settled',
         inputs,
       };
     if (td.found)
       return {
-        outcome: certain('lost'),
-        status: 'lost',
+        outcome: certain(noneResult),
+        status: noneResult,
         model: 'settled',
         inputs,
       };
@@ -371,14 +431,14 @@ function anytimeTd(
   }
   if (td.count > 0)
     return {
-      outcome: certain('won'),
+      outcome: certain(scoredResult),
       status: 'open',
       model: 'prop_live',
       inputs,
     };
   const f = Math.max(0, Math.min(1, state.fractionRemaining));
   return {
-    outcome: { win: 1 - (1 - pregame) ** f, push: 0 },
+    outcome: { win: less ? pregame ** f : 1 - (1 - pregame) ** f, push: 0 },
     status: 'open',
     model: 'prop_live',
     inputs: { ...inputs, fractionRemaining: round(f, 3) },
@@ -518,9 +578,12 @@ function overUnderProp(
         ? l.stats.plateAppearances != null || l.stats.atBats != null
         : true
   );
-  const current = statTotal(lines, spec.stats!);
+  const current = statTotal(lines, spec.stats!, spec.normal?.canFall);
   const pOver = kind === 'over' ? pregame : 1 - pregame;
-  const fullMean = calibrateMean(line, pOver, spec.dispersion!);
+  const sd = spec.normal ? nflSd(leg.propType, params) : 0;
+  const fullMean = spec.normal
+    ? normalMean(line, pOver, sd)
+    : calibrateMean(line, pOver, spec.dispersion!);
   const base = {
     [spec.label]: current,
     line,
@@ -542,6 +605,28 @@ function overUnderProp(
       status: r,
       model: 'settled',
       inputs: base,
+    };
+  }
+
+  if (spec.normal) {
+    const f = Math.max(0, Math.min(1, state.fractionRemaining));
+    const mean = current + fullMean * f;
+    const sdNow = sd * Math.sqrt(f);
+    // Receptions never go down: past the line the pick is decided.
+    const passed = !spec.normal.canFall && current > line;
+    return {
+      outcome: passed
+        ? certain(kind === 'over' ? 'won' : 'lost')
+        : normalOverUnder(kind, line, mean, sdNow),
+      status: 'open',
+      model: 'prop_live',
+      inputs: {
+        ...base,
+        fractionRemaining: round(f, 3),
+        expectedFinal: round(mean, 1),
+        sd: round(sdNow, 1),
+        ...(lines.length ? {} : { note: 'not in the box score yet' }),
+      },
     };
   }
 
@@ -598,13 +683,57 @@ const settle = (
 
 function statTotal(
   lines: PlayerStatLine[],
-  keys: readonly PlayerStatKey[]
+  keys: readonly PlayerStatKey[],
+  canBeNegative = false
 ): number {
+  // Yardage can be below 0 (-3 rushing yards), so it has no floor.
+  if (canBeNegative)
+    return keys.reduce((sum, k) => {
+      const xs = lines.flatMap((l) => l.stats[k] ?? []);
+      return sum + (xs.length ? Math.max(...xs) : 0);
+    }, 0);
   // A player appears once per category; take each stat's largest value.
   return keys.reduce(
     (sum, k) => sum + Math.max(0, ...lines.map((l) => l.stats[k] ?? 0)),
     0
   );
+}
+
+// --- NFL: yardage and receptions (normal) ----------------------------------------
+
+/** The configured full-game SD of an NFL stat. */
+function nflSd(type: PropType, params: PropParams): number {
+  const sd = params.nfl?.sd[type];
+  if (!(sd! > 0))
+    throw new Error(`no SD configured for ${type} (props.nfl.sd)`);
+  return sd!;
+}
+
+/**
+ * The pregame mean behind a line and P(over), for a normal final stat:
+ * P(over) = Φ((mean - line) / sd), so mean = line + sd Φ⁻¹(P(over)).
+ */
+export const normalMean = (line: number, pOver: number, sd: number) =>
+  line + sd * normalQuantile(Math.min(0.999, Math.max(0.001, pOver)));
+
+/**
+ * Over/under a line for a normal final stat. Stats are whole numbers, so a
+ * whole-number line pushes on (line - 0.5, line + 0.5). sd 0 = decided.
+ */
+export function normalOverUnder(
+  kind: 'over' | 'under',
+  line: number,
+  mean: number,
+  sd: number
+): Outcome {
+  if (sd <= 0) return certain(settle(kind, line, mean));
+  const half = Number.isInteger(line) ? 0.5 : 0;
+  const below = normalCdf((line - half - mean) / sd);
+  const above = 1 - normalCdf((line + half - mean) / sd);
+  return {
+    win: kind === 'over' ? above : below,
+    push: Math.max(0, 1 - above - below),
+  };
 }
 
 // --- NBA: minutes and pace -----------------------------------------------------
