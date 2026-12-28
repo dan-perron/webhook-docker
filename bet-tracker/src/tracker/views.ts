@@ -1,3 +1,8 @@
+import {
+  isDroppedPick,
+  isPickem,
+  pickemMinPayoutCents,
+} from '../domain/pickem.js';
 import { betPromoIds } from '../db/promos.js';
 import { asc, eq, inArray } from 'drizzle-orm';
 import { listBets, type BetWithLegs } from '../db/bets.js';
@@ -63,6 +68,11 @@ export function selectionLabel(l: LegRow): string {
   if (l.market === 'future') return `${l.selectionTeam} (future)`;
   if (l.market === 'player_prop') {
     const spec = PROP_SPECS[l.propType!];
+    if (l.pregameP != null) {
+      const side = l.selectionKind === 'over' ? 'More' : 'Less';
+      const stat = l.propType === 'anytime_td' ? 'rush+rec TDs' : spec.label;
+      return `${l.playerName} ${side} ${l.line} ${stat}`;
+    }
     if (l.selectionKind === 'yes')
       return `${l.playerName} ${spec.yesLabel ?? spec.label}`;
     const ou = l.selectionKind === 'over' ? 'Over' : 'Under';
@@ -86,6 +96,14 @@ export function selectionLabel(l: LegRow): string {
         : `${l.selectionTeam} ML`;
   }
 }
+
+/** A bet's short name: its selection, "3-leg parlay" or "3-pick Pick6". */
+export const betLabel = (betType: BetRow['betType'], legs: LegRow[]) =>
+  betType === 'pickem'
+    ? `${legs.length}-pick Pick6`
+    : legs.length === 1
+      ? selectionLabel(legs[0]!)
+      : `${legs.length}-leg parlay`;
 
 export interface LiveView {
   sport?: GameState['sport'];
@@ -240,9 +258,19 @@ export interface LegView {
   };
   /** Futures: what it is, the pick and the date it settles (YYYY-MM-DD). */
   future?: { description: string; selection: string; settlesOn: string };
+  /** Pickem picks: the pick as entered (such a leg has no price). */
+  pick?: {
+    side: 'more' | 'less';
+    multiplier: number;
+    pregameP: number;
+    gimme: boolean;
+    /** Pick6 drops it (did not play, no box score line, void, tie). */
+    dropped?: true;
+  };
   side: Side | null;
   line: number | null;
-  priceAmerican: number;
+  /** Null on a pickem pick. */
+  priceAmerican: number | null;
   status: LegRow['status'];
   match: {
     status: LegRow['matchStatus'];
@@ -403,9 +431,20 @@ function legView(
           },
         }
       : {}),
+    ...(l.pregameP != null
+      ? {
+          pick: {
+            side: l.selectionKind === 'over' ? 'more' : 'less',
+            multiplier: l.multiplier ?? 1,
+            pregameP: l.pregameP,
+            gimme: !!l.gimme,
+            ...(isDroppedPick(l) ? { dropped: true } : {}),
+          },
+        }
+      : {}),
     side: l.side,
     line: l.line,
-    priceAmerican: l.priceAmerican,
+    priceAmerican: l.pregameP != null ? null : l.priceAmerican,
     status: l.status,
     match: {
       status: l.matchStatus,
@@ -459,9 +498,10 @@ export interface ValueView {
   /**
    * 'model'; 'book_implied' (same-game legs without a joint model); or
    * 'entered_price' (unmatched legs or player props valued at their
-   * de-vigged entered price).
+   * de-vigged entered price); 'pick_product' (pickem: the product of the
+   * picks' P(win)).
    */
-  source: 'model' | 'book_implied' | 'entered_price';
+  source: 'model' | 'book_implied' | 'entered_price' | 'pick_product';
   pWin: number;
   pPush: number;
   /** Expected cash return (dollars): P(win) x payout + push refunds. */
@@ -479,6 +519,24 @@ export interface CloseView {
   value: number | null;
   ev: number | null;
   source: CloseSource;
+}
+
+/** What is particular to a Pick6 entry (dollars). */
+export interface PickemView {
+  /** The minimum payout as entered, before any boost. */
+  minPayout: number;
+  /** The same with the winnings boost: the least a win pays. */
+  boostedMinPayout: number;
+  /** What it paid, once entered with settle_bet or update_bet. */
+  actualPayout: number | null;
+  /** Picks share a game: they may be correlated, P(win) ignores it. */
+  picksShareGame: boolean;
+  /**
+   * Picks Pick6 drops: the payout shrinks by an unknown amount, so payout and
+   * value here are too high, and the entry waits for settle_bet.
+   */
+  droppedLegIds?: number[];
+  needsSettling?: true;
 }
 
 export interface BetView {
@@ -504,7 +562,10 @@ export interface BetView {
   bonusBet: boolean;
   /** A bonus bet that pushed/voided: the book may have returned the bonus bet. */
   bonusBetMayBeReturned?: true;
-  priceAmerican: number;
+  /** Null on a pickem entry (no odds). */
+  priceAmerican: number | null;
+  /** Pickem entries only. */
+  pickem?: PickemView;
   boost: {
     pct: number;
     kind: string;
@@ -613,6 +674,27 @@ function settledValueCents(
   return refund; // push / void refund (none in cash for a bonus bet)
 }
 
+function pickemView(
+  bet: BetRow,
+  legs: LegRow[],
+  sharedEvent: boolean
+): PickemView {
+  // Unmatched picks have no event yet: compare the matchup as entered.
+  const games = legs.map((l) =>
+    [l.eventDate, ...[l.participantA, l.participantB].sort()].join('|')
+  );
+  const dropped = legs.filter(isDroppedPick).map((l) => l.id);
+  return {
+    minPayout: dollars(bet.statedPayoutCents ?? 0),
+    boostedMinPayout: dollars(pickemMinPayoutCents(bet)),
+    actualPayout:
+      bet.actualPayoutCents == null ? null : dollars(bet.actualPayoutCents),
+    picksShareGame: sharedEvent || new Set(games).size < games.length,
+    ...(dropped.length ? { droppedLegIds: dropped } : {}),
+    ...(dropped.length && bet.status === 'open' ? { needsSettling: true } : {}),
+  };
+}
+
 export function betView(
   { bet, legs }: BetWithLegs,
   evs: Map<string, EventRow>,
@@ -644,10 +726,7 @@ export function betView(
     type: bet.betType,
     status: bet.status,
     settledAt: bet.settledAt,
-    label:
-      legs.length === 1
-        ? selectionLabel(legs[0]!)
-        : `${legs.length}-leg parlay`,
+    label: betLabel(bet.betType, legs),
     stake: dollars(bet.stakeCents),
     cashStake: dollars(cashStakeCents(bet)),
     ...(feeCents(bet) ? { feeCents: feeCents(bet) } : {}),
@@ -655,7 +734,10 @@ export function betView(
     ...(bet.bonusBet && (bet.status === 'push' || bet.status === 'void')
       ? { bonusBetMayBeReturned: true }
       : {}),
-    priceAmerican: bet.priceAmerican,
+    priceAmerican: isPickem(bet) ? null : bet.priceAmerican,
+    ...(isPickem(bet)
+      ? { pickem: pickemView(bet, legs, v.now.sameGameEventIds.length > 0) }
+      : {}),
     boost: bet.boostPct
       ? {
           pct: bet.boostPct,
@@ -959,6 +1041,7 @@ function exposureFor(e: EventRow, bets: BetWithLegs[]): Exposure {
       for (const l of legs) {
         if (l.status === 'won' || l.status === 'push' || l.status === 'void')
           continue;
+        if (isPickem(bet) && isDroppedPick(l)) continue;
         if (l.status === 'lost') {
           p = 0;
           continue;
@@ -978,10 +1061,7 @@ function exposureFor(e: EventRow, bets: BetWithLegs[]): Exposure {
     }
     return {
       betId: bet.id,
-      label:
-        legs.length === 1
-          ? selectionLabel(legs[0]!)
-          : `${legs.length}-leg parlay`,
+      label: betLabel(bet.betType, legs),
       stake: dollars(bet.stakeCents),
       pnl,
       approx,

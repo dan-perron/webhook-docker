@@ -118,13 +118,17 @@ export const bets = sqliteTable('bets', {
     .default(false),
   stakeCents: integer('stake_cents').notNull(),
   betType: text('bet_type', { enum: BET_TYPES }).notNull(),
+  // 0 on a pickem entry, which has no American odds (views show null).
   priceAmerican: integer('price_american').notNull(),
   boostPct: real('boost_pct'),
   boostKind: text('boost_kind', { enum: BOOST_KINDS }),
   boostedPriceAmerican: integer('boosted_price_american'),
   // Total return (stake + profit) the book stated; preferred over price math.
   // On a bonus bet: profit only (the stake isn't returned).
+  // Pickem: the minimum payout before any winnings boost.
   statedPayoutCents: integer('stated_payout_cents'),
+  // Pickem: what a won entry actually paid (Pick6 shows "$60 or more").
+  actualPayoutCents: integer('actual_payout_cents'),
   // Placed with a sportsbook bonus bet: no cash cost, stake not returned.
   bonusBet: integer('bonus_bet', { mode: 'boolean' }).notNull().default(false),
   // Per-wager fee (e.g. the Illinois wager tax), cents: a cash cost counted
@@ -182,7 +186,13 @@ export const legs = sqliteTable(
     side: text('side', { enum: SIDES }),
     // Spread from the selection's perspective (+5.5 / -21.5) or total line.
     line: real('line'),
+    // 0 on a pickem pick (no odds; pregameP instead).
     priceAmerican: integer('price_american').notNull(),
+    // Pickem picks: P(win) before the game as entered, the pick's payout
+    // multiplier (shown only) and whether it is Pick6's Gimme.
+    pregameP: real('pregame_p'),
+    multiplier: real('multiplier'),
+    gimme: integer('gimme', { mode: 'boolean' }),
     // The price when recommended (American; null = none recorded), to split
     // rec -> placed movement from placed -> close.
     recommendedPrice: integer('recommended_price'),

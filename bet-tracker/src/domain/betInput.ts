@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PROP_SPECS } from '../models/props.js';
+import { DEFAULT_GIMME_P, DEFAULT_PICK_P } from './pickem.js';
 import {
   BET_ORIGINS,
   BET_SPORTS,
@@ -7,6 +8,7 @@ import {
   FIRST_FG_SPORTS,
   isSeriesMarket,
   MARKETS,
+  PROP_SPORTS,
   PROP_TYPES,
   SELECTION_KINDS,
   SERIES_SPORTS,
@@ -178,54 +180,153 @@ export const legInputSchema = z
     }
   });
 
-export const betInputSchema = z
-  .object({
-    book: z.string().min(1),
-    externalBetId: z.string().min(1).optional(),
-    /** ISO 8601 with offset. */
-    placedAt: z.iso.datetime({ offset: true }).optional(),
-    /** Placed with the game in progress (entered odds aren't a pregame prior). */
-    placedLive: z.boolean().default(false),
-    stake: dollars,
-    /** Price at placement, before any boost. */
-    price: american,
-    boostPct: z.number().positive().optional(),
-    boostKind: z.enum(BOOST_KINDS).optional(),
-    boostedPrice: american.optional(),
-    /** Total payout (stake + profit) the book stated; bonus bet: profit only. */
-    statedPayout: dollars.optional(),
-    /** Placed with a sportsbook bonus bet (stake not cash, not returned). */
-    bonusBet: z.boolean().default(false),
-    /**
-     * A per-wager fee in cents (e.g. the 50-cent Illinois wager tax DK and
-     * FanDuel pass through): a cash cost in value/EV and P&L, not stake.
-     */
-    feeCents: z.number().int().nonnegative().optional(),
-    tokenInfo: z.string().min(1).optional(),
-    notes: z.string().min(1).optional(),
-    /** recommended = Claude recommended it as +EV; own = Dan's one-off. */
-    origin: z.enum(BET_ORIGINS).optional(),
-    /** When Claude recommended it (ISO 8601 with offset). */
-    recommendedAt: z.iso.datetime({ offset: true }).optional(),
-    legs: z.array(legInputSchema).min(1),
-    /** Promos this bet uses: linked, and each set to used. */
-    promoIds: z.array(z.number().int().positive()).optional(),
-  })
-  .superRefine((bet, ctx) => {
-    if ((bet.boostPct == null) !== (bet.boostKind == null)) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'boostPct and boostKind go together',
-      });
-    }
-    if (bet.legs.length === 1 && bet.legs[0]!.price !== bet.price) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'single bet: leg price must equal bet price',
-      });
-    }
-  });
+const betInputObject = z.object({
+  book: z.string().min(1),
+  externalBetId: z.string().min(1).optional(),
+  /** ISO 8601 with offset. */
+  placedAt: z.iso.datetime({ offset: true }).optional(),
+  /** Placed with the game in progress (entered odds aren't a pregame prior). */
+  placedLive: z.boolean().default(false),
+  stake: dollars,
+  /** Price at placement, before any boost. */
+  price: american,
+  boostPct: z.number().positive().optional(),
+  boostKind: z.enum(BOOST_KINDS).optional(),
+  boostedPrice: american.optional(),
+  /** Total payout (stake + profit) the book stated; bonus bet: profit only. */
+  statedPayout: dollars.optional(),
+  /** Placed with a sportsbook bonus bet (stake not cash, not returned). */
+  bonusBet: z.boolean().default(false),
+  /**
+   * A per-wager fee in cents (e.g. the 50-cent Illinois wager tax DK and
+   * FanDuel pass through): a cash cost in value/EV and P&L, not stake.
+   */
+  feeCents: z.number().int().nonnegative().optional(),
+  tokenInfo: z.string().min(1).optional(),
+  notes: z.string().min(1).optional(),
+  /** recommended = Claude recommended it as +EV; own = Dan's one-off. */
+  origin: z.enum(BET_ORIGINS).optional(),
+  /** When Claude recommended it (ISO 8601 with offset). */
+  recommendedAt: z.iso.datetime({ offset: true }).optional(),
+  legs: z.array(legInputSchema).min(1),
+  /** Promos this bet uses: linked, and each set to used. */
+  promoIds: z.array(z.number().int().positive()).optional(),
+});
 
+export const betInputSchema = betInputObject.superRefine((bet, ctx) => {
+  if (bet.boostKind === 'winnings_boost')
+    ctx.addIssue({
+      code: 'custom',
+      message: 'winnings_boost is for pickem entries only',
+    });
+  if ((bet.boostPct == null) !== (bet.boostKind == null)) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'boostPct and boostKind go together',
+    });
+  }
+  if (bet.legs.length === 1 && bet.legs[0]!.price !== bet.price) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'single bet: leg price must equal bet price',
+    });
+  }
+});
+
+// --- Pick6 entries (type 'pickem') -------------------------------------------
+
+/** One More/Less pick. No odds: `pregameP` is Dan's own P(win), used as is. */
+const pickObject = z.object({
+  sport: z.enum(PROP_SPORTS),
+  /** Local (America/Chicago) date of the game. */
+  eventDate: date,
+  /** The two teams, any order. */
+  participants: z.tuple([z.string().min(1), z.string().min(1)]),
+  eventLabel: z.string().min(1).optional(),
+  player: z.string().min(1),
+  /** The player's team: one of participants. */
+  team: z.string().min(1),
+  stat: z.enum(PROP_TYPES),
+  line: z.number().nonnegative(),
+  side: z.enum(['more', 'less']),
+  /** The pick's payout multiplier: recorded and shown, not used in payouts. */
+  multiplier: z.number().positive().default(1),
+  /** P(win) before the game; default 0.5, or 0.99 for a Gimme. */
+  pregameP: z.number().gt(0).lt(1).optional(),
+  gimme: z.boolean().default(false),
+});
+
+export const pickInputSchema = pickObject
+  .superRefine((p, ctx) => {
+    const issue = (message: string) =>
+      ctx.addIssue({ code: 'custom', message });
+    const spec = PROP_SPECS[p.stat];
+    if (spec.sport !== p.sport)
+      issue(`${p.stat} is for ${spec.sport} only (got ${p.sport})`);
+    if (!p.participants.includes(p.team))
+      issue(`team "${p.team}" is not one of participants`);
+    if (p.stat === 'anytime_td' && p.line !== 0.5)
+      issue('anytime_td picks are More/Less 0.5');
+  })
+  .transform((p) => ({
+    ...p,
+    pregameP: p.pregameP ?? (p.gimme ? DEFAULT_GIMME_P : DEFAULT_PICK_P),
+  }));
+
+export const pickemInputSchema = z.strictObject({
+  type: z.literal('pickem'),
+  ...betInputObject.pick({
+    book: true,
+    externalBetId: true,
+    placedAt: true,
+    placedLive: true,
+    stake: true,
+    bonusBet: true,
+    feeCents: true,
+    tokenInfo: true,
+    notes: true,
+    origin: true,
+    recommendedAt: true,
+    promoIds: true,
+  }).shape,
+  /** The minimum payout ("$60 or more") in dollars, before any boost. */
+  minPayout: dollars,
+  /** Winnings boost percent: multiplies the whole payout (6x + 50% = 9x). */
+  boostPct: z.number().positive().optional(),
+  boostKind: z.literal('winnings_boost').optional(),
+  picks: z.array(pickInputSchema).min(2).max(8),
+});
+
+/**
+ * MCP add_bet's one flat shape for both kinds (an MCP input must be a single
+ * object). It only documents and type-checks fields; `parseAddBet` decides.
+ */
+export const addBetInputSchema = z.object({
+  ...betInputObject.shape,
+  type: z
+    .literal('pickem')
+    .optional()
+    .describe('pickem = a DraftKings Pick6 entry; omit for a sportsbook bet'),
+  price: betInputObject.shape.price
+    .optional()
+    .describe('Required for a sportsbook bet; never on a pickem entry'),
+  legs: betInputObject.shape.legs
+    .optional()
+    .describe('Required for a sportsbook bet; a pickem entry has picks'),
+  minPayout: dollars
+    .optional()
+    .describe(
+      'pickem: the minimum payout in dollars ("$60 or more" = 60), before any winnings boost'
+    ),
+  picks: z
+    .array(pickObject)
+    .optional()
+    .describe('pickem: 2 to 8 More/Less picks'),
+});
+
+export type PickInput = z.input<typeof pickInputSchema>;
+export type ParsedPick = z.output<typeof pickInputSchema>;
+export type PickemInput = z.input<typeof pickemInputSchema>;
 export type LegInput = z.infer<typeof legInputSchema>;
 export type BetInput = z.input<typeof betInputSchema>;
 export type ParsedBetInput = z.output<typeof betInputSchema>;

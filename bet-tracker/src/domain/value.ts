@@ -6,7 +6,8 @@ import {
   winPayout,
   type PayoutBet,
 } from './payout.js';
-import type { BetStatus, LegStatus } from './types.js';
+import { isPickem, pickemStatus, valuePickem } from './pickem.js';
+import type { BetStatus, BetType, LegStatus } from './types.js';
 
 // Bet-level value from leg probabilities. Legs on different events are
 // independent. Two or more open legs on one event are correlated: they are
@@ -20,6 +21,8 @@ export interface LegValueInput {
   outcome: Outcome;
   /** The event (or series) the leg is on; shared ids are correlated. */
   eventId: string | null;
+  /** Pickem: Pick6 drops this pick (isDroppedPick). */
+  dropped?: boolean;
 }
 
 /**
@@ -32,7 +35,8 @@ export interface JointOutcome {
   pushed: number[];
 }
 
-export type PWinSource = 'model' | 'book_implied' | 'entered_price';
+export type PWinSource =
+  'model' | 'book_implied' | 'entered_price' | 'pick_product';
 
 export interface BetValuation {
   /** P(the bet pays more than the stake). */
@@ -52,7 +56,8 @@ export interface BetValuation {
    * when a same-game group has no joint model and the bet's own price
    * (unboosted, vig included) stands in for P(win); 'entered_price' when
    * an unmatched leg's or a player prop's own price (de-vigged) stands in
-   * for a game model.
+   * for a game model; 'pick_product' on a pickem entry (the product of its
+   * picks' P(win), from the entered pregame P and the box score).
    */
   pWinSource: PWinSource;
   status: BetStatus;
@@ -69,6 +74,12 @@ export function betStatus(legs: { status: LegStatus }[]): BetStatus {
     return 'push';
   return 'won';
 }
+
+/** betStatus, or a pickem entry's own rule (a dropped pick leaves it open). */
+export const statusFromLegs = (
+  betType: BetType,
+  legs: { status: LegStatus }[]
+): BetStatus => (betType === 'pickem' ? pickemStatus(legs) : betStatus(legs));
 
 /** Above this many outcome combinations, push paths are dropped (wins only). */
 const MAX_COMBINATIONS = 1 << 14;
@@ -89,8 +100,23 @@ export function valueBet(
   const sameGameEventIds = [...counts]
     .filter(([, n]) => n > 1)
     .map(([id]) => id);
-  const status = betStatus(legs);
   const payoutNow = winPayout(bet, legs).cents;
+  if (isPickem(bet))
+    return {
+      ...valuePickem(
+        bet,
+        legs.map((l) => ({
+          status: l.status,
+          p: l.outcome.win,
+          dropped: !!l.dropped,
+        })),
+        payoutNow
+      ),
+      payoutCents: payoutNow,
+      sameGameEventIds,
+      pWinSource: 'pick_product',
+    };
+  const status = betStatus(legs);
   const base = { payoutCents: payoutNow, sameGameEventIds, status };
 
   if (status !== 'open') {

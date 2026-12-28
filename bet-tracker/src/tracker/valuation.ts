@@ -10,6 +10,7 @@ import {
   type BetValuation,
   type JointOutcome,
 } from '../domain/value.js';
+import { isDroppedPick, isPickem } from '../domain/pickem.js';
 import type { StoredJoint } from './tracker.js';
 
 /** Stored joints (legs by id) -> valueBet's joints (legs by position). */
@@ -44,21 +45,23 @@ export interface BetValuations {
   futureLegIds: number[];
 }
 
-/** An unmatched leg has no model: its own price, de-vigged. */
+/** An unmatched leg has no model: its own price, de-vigged (a pick: its P). */
 const enteredOutcome = (l: LegRow): Outcome => ({
   win:
-    l.market === 'future'
-      ? futurePWin(l.priceAmerican)
-      : l.market === 'player_prop'
-        ? propPregame(l.propType!, l.priceAmerican).p
-        : devigSingle(
-            l.priceAmerican,
-            l.market === 'moneyline3way'
-              ? THREE_WAY_HOLD
-              : l.market === 'first_fg_type'
-                ? FIRST_FG_HOLD
-                : undefined
-          ),
+    l.pregameP != null
+      ? l.pregameP
+      : l.market === 'future'
+        ? futurePWin(l.priceAmerican)
+        : l.market === 'player_prop'
+          ? propPregame(l.propType!, l.priceAmerican).p
+          : devigSingle(
+              l.priceAmerican,
+              l.market === 'moneyline3way'
+                ? THREE_WAY_HOLD
+                : l.market === 'first_fg_type'
+                  ? FIRST_FG_HOLD
+                  : undefined
+            ),
   push: 0,
 });
 
@@ -84,7 +87,9 @@ export function valueBetRow(bet: BetRow, legRows: LegRow[]): BetValuations {
   // Legs valued at their own price: unmatched legs and open futures.
   const unmatched = new Set([...unmatchedLegIds, ...futureLegIds]);
   const propLegIds = legRows
-    .filter((l) => l.market === 'player_prop' && l.status === 'open')
+    .filter(
+      (l) => l.market === 'player_prop' && l.status === 'open' && !isPickem(bet)
+    )
     .map((l) => l.id);
   const now = valueBet(
     bet,
@@ -94,8 +99,9 @@ export function valueBetRow(bet: BetRow, legRows: LegRow[]): BetValuations {
       outcome: unmatched.has(l.id)
         ? enteredOutcome(l)
         : // Unevaluated legs count as a coin flip only until the first tick.
-          { win: l.pWin ?? 0.5, push: l.pPush ?? 0 },
+          { win: l.pWin ?? l.pregameP ?? 0.5, push: l.pPush ?? 0 },
       eventId: groupKey(l),
+      dropped: isDroppedPick(l),
     })),
     joints(bet.jointJson, legRows)
   );
@@ -104,7 +110,8 @@ export function valueBetRow(bet: BetRow, legRows: LegRow[]): BetValuations {
   );
   const atPlacement = placed
     ? valueBet(
-        bet,
+        // At placement a pickem entry was worth its minimum payout.
+        { ...bet, actualPayoutCents: null },
         legRows.map((l) => ({
           priceAmerican: l.priceAmerican,
           status: 'open' as const,

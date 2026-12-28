@@ -161,7 +161,7 @@ export function GameCardView({
               </span>
               <span class="game-bet-estimate">
                 {b.status === 'open'
-                  ? `${pct(b.now.pWin)} ${b.now.source === 'model' ? 'est. win' : b.now.source === 'book_implied' ? 'book implied' : 'price implied'}`
+                  ? `${pct(b.now.pWin)} ${b.now.source === 'model' || b.now.source === 'pick_product' ? 'est. win' : b.now.source === 'book_implied' ? 'book implied' : 'price implied'}`
                   : `${b.status} · ${signedUsd(b.now.ev)}`}
               </span>
               <span class="sub">
@@ -171,7 +171,7 @@ export function GameCardView({
                     : `${usd(b.stake)} stake · ${usd(b.payout)} total return if won`
                   : `${usd(b.stake)} ${b.bonusBet ? 'bonus bet' : 'staked'} · ${usd(b.now.value)} returned`}
                 {b.legs.length > 1
-                  ? ` · ${b.legs.length}-leg parlay · estimate for full ticket`
+                  ? ` · ${b.pickem ? b.label : `${b.legs.length}-leg parlay`} · estimate for full ticket`
                   : ''}{' '}
                 <span aria-hidden="true">↗</span>
               </span>

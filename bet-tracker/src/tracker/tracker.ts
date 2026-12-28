@@ -32,7 +32,7 @@ import {
   resolvesSide,
 } from '../domain/types.js';
 
-import { betStatus } from '../domain/value.js';
+import { statusFromLegs } from '../domain/value.js';
 import type { Providers } from '../gamestate/registry.js';
 import type {
   GameState,
@@ -276,8 +276,20 @@ const teamOf = (e: EventRow, l: LegRow) =>
 const shootingKey = (sport: string, team: string) =>
   `team_shooting:${sport}:${team}`;
 
-/** A player prop's pregame P(win): its entered price de-vigged. */
+/**
+ * A player prop's pregame P(win): its entered price de-vigged, or on a Pick6
+ * pick the P Dan entered, as is.
+ */
 function propPlacement(l: LegRow, params: PropParams) {
+  if (l.pregameP != null)
+    return {
+      p: l.pregameP,
+      prior: {
+        source: 'entered_p' as const,
+        p: l.pregameP,
+        detail: `pregame P(win) as entered${l.gimme ? ' (Gimme)' : ''}`,
+      },
+    };
   const { p, hold } = propPregame(l.propType!, l.priceAmerican, params);
   return {
     p,
@@ -1757,7 +1769,8 @@ export class Tracker extends EventEmitter {
       .where(eq(legs.betId, betId))
       .all();
     const manual =
-      bet.status !== 'open' && bet.status !== betStatus(before)
+      bet.status !== 'open' &&
+      bet.status !== statusFromLegs(bet.betType, before)
         ? { status: bet.status, settledAt: bet.settledAt }
         : null;
     const { notes: warnings, otherBets } = this.resyncSides(
@@ -1840,7 +1853,7 @@ export class Tracker extends EventEmitter {
       .from(legs)
       .where(eq(legs.betId, betId))
       .all();
-    const status = betStatus(after);
+    const status = statusFromLegs(bet.betType, after);
     const now = this.db.select().from(bets).where(eq(bets.id, betId)).get()!;
     if (manual && status !== manual.status) {
       warnings.push(
@@ -2036,6 +2049,7 @@ export class Tracker extends EventEmitter {
             side: leg.side,
             kind: leg.selectionKind,
             line: leg.line,
+            pick6: leg.pregameP != null,
           },
           state,
           stats,
@@ -2170,7 +2184,8 @@ export class Tracker extends EventEmitter {
       for (const betId of affectedBets) {
         const bet = tx.select().from(bets).where(eq(bets.id, betId)).get();
         if (!bet || bet.status !== 'open') continue;
-        const status = betStatus(
+        const status = statusFromLegs(
+          bet.betType,
           tx
             .select({ status: legs.status })
             .from(legs)
@@ -2608,7 +2623,7 @@ export class Tracker extends EventEmitter {
     const changes: { id: number; from: string | null; to: string }[] = [];
     for (const bet of settled) {
       const ls = betLegs.filter((l) => l.betId === bet.id);
-      if (betStatus(ls) !== bet.status) continue;
+      if (statusFromLegs(bet.betType, ls) !== bet.status) continue;
       let to = this.settledAtFor(this.db, bet.id);
       // The old stamp (when settlement ran) is also a bound: never later.
       if (to && bet.settledAt && bet.settledAt < to) to = bet.settledAt;
