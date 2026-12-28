@@ -363,6 +363,30 @@ describe('NBA props live', () => {
     expect(u.outcome.win).toBeCloseTo(1 - r.outcome.win, 10);
   });
 
+  it('over the line: 1 / 0 and the note, and normal again after a correction', () => {
+    const now = (points: number, kind: 'over' | 'under') =>
+      evaluateProp(
+        { ...leg, kind },
+        at(2, 0),
+        nbaStats({ stats: { minutes: 18, points } }),
+        0.5
+      );
+    const note = 'over the line, settles at final';
+    expect(now(23, 'over')).toMatchObject({
+      status: 'open',
+      outcome: { win: 1, push: 0 },
+      inputs: { note },
+    });
+    expect(now(23, 'under')).toMatchObject({
+      status: 'open',
+      outcome: { win: 0, push: 0 },
+      inputs: { note },
+    });
+    const back = now(22, 'under');
+    expect(back.outcome.win).toBeGreaterThan(0);
+    expect(back.inputs.note).toBeUndefined();
+  });
+
   it('ejected: the stat is final', () => {
     const r = evaluateProp(
       leg,

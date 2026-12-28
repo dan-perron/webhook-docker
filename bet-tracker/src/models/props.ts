@@ -434,7 +434,8 @@ function anytimeTd(
       outcome: certain(scoredResult),
       status: 'open',
       model: 'prop_live',
-      inputs,
+      // A More/Less TD pick has a line; a yes/no anytime TD doesn't.
+      inputs: { ...inputs, ...(leg.pick6 ? overLineNote(td.count, 0.5) : {}) },
     };
   const f = Math.max(0, Math.min(1, state.fractionRemaining));
   return {
@@ -612,12 +613,8 @@ function overUnderProp(
     const f = Math.max(0, Math.min(1, state.fractionRemaining));
     const mean = current + fullMean * f;
     const sdNow = sd * Math.sqrt(f);
-    // Receptions never go down: past the line the pick is decided.
-    const passed = !spec.normal.canFall && current > line;
     return {
-      outcome: passed
-        ? certain(kind === 'over' ? 'won' : 'lost')
-        : normalOverUnder(kind, line, mean, sdNow),
+      outcome: normalOverUnder(kind, line, mean, sdNow, current),
       status: 'open',
       model: 'prop_live',
       inputs: {
@@ -626,6 +623,7 @@ function overUnderProp(
         expectedFinal: round(mean, 1),
         sd: round(sdNow, 1),
         ...(lines.length ? {} : { note: 'not in the box score yet' }),
+        ...overLineNote(current, line),
       },
     };
   }
@@ -668,9 +666,17 @@ function overUnderProp(
       ...rest.inputs,
       remainingMean: round(rest.done ? 0 : rest.mean, 3),
       ...(rest.done ? { note: 'out of the game: stat is final' } : {}),
+      ...overLineNote(current, line),
     },
   };
 }
+
+/**
+ * Shown on a live leg whose stat is past the line. It stays open (yards can
+ * be lost, stats corrected) and is re-evaluated from the stat on each poll.
+ */
+const overLineNote = (current: number, line: number): { note?: string } =>
+  current > line ? { note: 'over the line, settles at final' } : {};
 
 const settle = (
   kind: 'over' | 'under',
@@ -719,17 +725,23 @@ export const normalMean = (line: number, pOver: number, sd: number) =>
 /**
  * Over/under a line for a normal final stat. Stats are whole numbers, so a
  * whole-number line pushes on (line - 0.5, line + 0.5). sd 0 = decided.
+ * `current` floors the final at the stat so far (what is still to come is
+ * max(0, normal)): past the line, over is 1 and under 0. Clamped, not
+ * truncated, so the pregame P(over) is still reproduced exactly.
  */
 export function normalOverUnder(
   kind: 'over' | 'under',
   line: number,
   mean: number,
-  sd: number
+  sd: number,
+  current = -Infinity
 ): Outcome {
   if (sd <= 0) return certain(settle(kind, line, mean));
   const half = Number.isInteger(line) ? 0.5 : 0;
-  const below = normalCdf((line - half - mean) / sd);
-  const above = 1 - normalCdf((line + half - mean) / sd);
+  const below =
+    current > line - half ? 0 : normalCdf((line - half - mean) / sd);
+  const above =
+    current > line + half ? 1 : 1 - normalCdf((line + half - mean) / sd);
   return {
     win: kind === 'over' ? above : below,
     push: Math.max(0, 1 - above - below),
