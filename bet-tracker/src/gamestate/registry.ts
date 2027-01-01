@@ -10,6 +10,7 @@ import type {
   Fetcher,
   GameStateProvider,
   PlayerStats,
+  RosterPlayer,
   PregameLines,
   TeamShooting,
 } from './types.js';
@@ -48,6 +49,11 @@ export interface Providers {
    * Null when ESPN has no such team or no stats.
    */
   teamShooting(event: LinesTarget, team: string): Promise<TeamShooting | null>;
+  /**
+   * A team's full roster, by its name in the event (to tell namesakes apart);
+   * null when ESPN has none.
+   */
+  roster(event: LinesTarget, team: string): Promise<RosterPlayer[] | null>;
   /** Playoff series (series markets), from ESPN team schedules. */
   series: EspnSeriesProvider;
 }
@@ -82,6 +88,19 @@ export function createProviders(fetcher?: Fetcher): Providers {
     espnIds.set(event.id, found);
     return found;
   };
+  const espnTeam = async (event: LinesTarget, team: string) => {
+    const e = await espnEvent(event);
+    if (!e) return null;
+    const teams = await espn.gameTeams(event.sport, e.league, e.id);
+    const key = normalizeName(team);
+    return (
+      teams.find(
+        (x) =>
+          normalizeName(x.name) === key ||
+          (x.abbr != null && normalizeName(x.abbr) === key)
+      ) ?? null
+    );
+  };
   return {
     series,
     forSport: (sport) => (sport === 'mlb' ? mlb : espn),
@@ -95,16 +114,13 @@ export function createProviders(fetcher?: Fetcher): Providers {
       return e ? espn.fetchPlayerStats(event.sport, e.league, e.id) : null;
     },
     async teamShooting(event, team) {
-      const e = await espnEvent(event);
-      if (!e) return null;
-      const teams = await espn.gameTeams(event.sport, e.league, e.id);
-      const key = normalizeName(team);
-      const t = teams.find(
-        (x) =>
-          normalizeName(x.name) === key ||
-          (x.abbr != null && normalizeName(x.abbr) === key)
-      );
+      const t = await espnTeam(event, team);
       return t ? espn.fetchTeamShooting(event.sport, t.id) : null;
+    },
+    async roster(event, team) {
+      const t = await espnTeam(event, team);
+      const players = t ? await espn.fetchRoster(event.sport, t.id) : [];
+      return players.length ? players : null;
     },
     async pregameLines(event) {
       if (event.sport === 'mma') return null; // ESPN publishes no fight odds

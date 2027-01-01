@@ -102,7 +102,7 @@ export const PROP_TYPES = [
 export type PropType = (typeof PROP_TYPES)[number];
 
 /** Sports with player props (the box score provider must cover them). */
-export const PROP_SPORTS = ['nfl', 'nba', 'mlb'] as const;
+export const PROP_SPORTS = ['nfl', 'ncaaf', 'nba', 'mlb'] as const;
 /** Sports with series markets (ESPN lists their playoff series). */
 export const SERIES_SPORTS = ['mlb', 'nba', 'nhl', 'wnba'] as const;
 

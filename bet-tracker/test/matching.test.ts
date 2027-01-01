@@ -167,7 +167,8 @@ describe('matchLegs on the seed bets (recorded 10/3-10/4 data)', () => {
     const { fetcher, requested } = fakeFetcher(SEED_ROUTES);
     await matchLegs(db, createProviders(fetcher));
     const cfbCalls = requested.filter((u) => u.includes('college-football'));
-    expect(cfbCalls).toHaveLength(2); // 10/3 plus the next ESPN day
+    // 10/3, the next ESPN day, and the day before (moved games)
+    expect(cfbCalls).toHaveLength(3);
   });
 
   it('holds ambiguous legs for confirmation, then confirms one', async () => {

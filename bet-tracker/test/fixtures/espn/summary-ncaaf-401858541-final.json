@@ -1,0 +1,1481 @@
+{
+ "header": {
+  "competitions": [
+   {
+    "id": "401858541",
+    "date": "2026-11-29T00:30Z",
+    "status": {
+     "type": {
+      "id": "3",
+      "name": "STATUS_FINAL",
+      "state": "post",
+      "completed": true,
+      "description": "Final",
+      "detail": "Final/2OT",
+      "shortDetail": "Final/2OT",
+      "altDetail": "2OT"
+     }
+    },
+    "competitors": [
+     {
+      "id": "2483",
+      "homeAway": "home",
+      "winner": false,
+      "score": "27",
+      "team": {
+       "id": "2483",
+       "location": "Oregon",
+       "name": "Ducks",
+       "abbreviation": "ORE",
+       "displayName": "Oregon Ducks"
+      }
+     },
+     {
+      "id": "264",
+      "homeAway": "away",
+      "winner": true,
+      "score": "33",
+      "team": {
+       "id": "264",
+       "location": "Washington",
+       "name": "Huskies",
+       "abbreviation": "WASH",
+       "displayName": "Washington Huskies"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "boxscore": {
+  "players": [
+   {
+    "team": {
+     "id": "264",
+     "displayName": "Washington Huskies"
+    },
+    "statistics": [
+     {
+      "name": "passing",
+      "keys": [
+       "completions/passingAttempts",
+       "passingYards",
+       "yardsPerPassAttempt",
+       "passingTouchdowns",
+       "interceptions",
+       "adjQBR"
+      ],
+      "labels": [
+       "C/ATT",
+       "YDS",
+       "AVG",
+       "TD",
+       "INT",
+       "QBR"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5079653",
+         "displayName": "Demond Williams Jr."
+        },
+        "stats": [
+         "28/39",
+         "270",
+         "6.9",
+         "3",
+         "0",
+         "91.7"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5166797",
+         "displayName": "Dezmen Roebuck"
+        },
+        "stats": [
+         "1/1",
+         "26",
+         "26.0",
+         "0",
+         "0",
+         "--"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "rushing",
+      "keys": [
+       "rushingAttempts",
+       "rushingYards",
+       "yardsPerRushAttempt",
+       "rushingTouchdowns",
+       "longRushing"
+      ],
+      "labels": [
+       "CAR",
+       "YDS",
+       "AVG",
+       "TD",
+       "LONG"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5200430",
+         "displayName": "Brian Bonner Jr."
+        },
+        "stats": [
+         "14",
+         "30",
+         "2.1",
+         "0",
+         "6"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079653",
+         "displayName": "Demond Williams Jr."
+        },
+        "stats": [
+         "13",
+         "28",
+         "2.2",
+         "1",
+         "22"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4870868",
+         "displayName": "Jayden Limar"
+        },
+        "stats": [
+         "6",
+         "10",
+         "1.7",
+         "0",
+         "8"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5166797",
+         "displayName": "Dezmen Roebuck"
+        },
+        "stats": [
+         "2",
+         "8",
+         "4.0",
+         "0",
+         "6"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "receiving",
+      "keys": [
+       "receptions",
+       "receivingYards",
+       "yardsPerReception",
+       "receivingTouchdowns",
+       "longReception"
+      ],
+      "labels": [
+       "REC",
+       "YDS",
+       "AVG",
+       "TD",
+       "LONG"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5141559",
+         "displayName": "Chris Lawson"
+        },
+        "stats": [
+         "7",
+         "147",
+         "21.0",
+         "1",
+         "75"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5166797",
+         "displayName": "Dezmen Roebuck"
+        },
+        "stats": [
+         "9",
+         "71",
+         "7.9",
+         "1",
+         "24"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4871068",
+         "displayName": "Rashid Williams"
+        },
+        "stats": [
+         "3",
+         "22",
+         "7.3",
+         "0",
+         "10"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079373",
+         "displayName": "Decker DeGraaf"
+        },
+        "stats": [
+         "4",
+         "20",
+         "5.0",
+         "1",
+         "9"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5200430",
+         "displayName": "Brian Bonner Jr."
+        },
+        "stats": [
+         "4",
+         "20",
+         "5.0",
+         "0",
+         "8"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5164338",
+         "displayName": "Baron Naone"
+        },
+        "stats": [
+         "1",
+         "14",
+         "14.0",
+         "0",
+         "14"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4870868",
+         "displayName": "Jayden Limar"
+        },
+        "stats": [
+         "1",
+         "2",
+         "2.0",
+         "0",
+         "2"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "defensive",
+      "keys": [
+       "totalTackles",
+       "soloTackles",
+       "sacks",
+       "tacklesForLoss",
+       "passesDefended",
+       "hurries",
+       "defensiveTouchdowns"
+      ],
+      "labels": [
+       "TOT",
+       "SOLO",
+       "SACKS",
+       "TFL",
+       "PD",
+       "QB HUR",
+       "TD"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5152504",
+         "displayName": "Alex McLaughlin"
+        },
+        "stats": [
+         "8",
+         "3",
+         "0",
+         "0.5",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5165125",
+         "displayName": "Xe'ree Alexander"
+        },
+        "stats": [
+         "7",
+         "3",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4685239",
+         "displayName": "Taariq Al-Uqdah"
+        },
+        "stats": [
+         "6",
+         "2",
+         "1",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4923299",
+         "displayName": "Emmanuel Karnley"
+        },
+        "stats": [
+         "5",
+         "4",
+         "0",
+         "0.5",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5276964",
+         "displayName": "Ramzak Fruean"
+        },
+        "stats": [
+         "4",
+         "3",
+         "0",
+         "0",
+         "0",
+         "1",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4896317",
+         "displayName": "Jacob Manu"
+        },
+        "stats": [
+         "4",
+         "2",
+         "0",
+         "1",
+         "0",
+         "1",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4918439",
+         "displayName": "Elinneus Davis"
+        },
+        "stats": [
+         "3",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5077303",
+         "displayName": "Jacob Lane"
+        },
+        "stats": [
+         "3",
+         "1",
+         "0",
+         "0",
+         "0",
+         "1",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5167175",
+         "displayName": "Rylon Dillard-Allen"
+        },
+        "stats": [
+         "3",
+         "1",
+         "0",
+         "0.5",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5152808",
+         "displayName": "DeSean Watts"
+        },
+        "stats": [
+         "2",
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5201879",
+         "displayName": "Dylan Robinson"
+        },
+        "stats": [
+         "2",
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5120377",
+         "displayName": "Darin Conley"
+        },
+        "stats": [
+         "2",
+         "1",
+         "0",
+         "0",
+         "1",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5139858",
+         "displayName": "Rahim Wright II"
+        },
+        "stats": [
+         "2",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5186444",
+         "displayName": "Ramonz Adams Jr."
+        },
+        "stats": [
+         "2",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5276974",
+         "displayName": "Jeron Jones"
+        },
+        "stats": [
+         "2",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5209396",
+         "displayName": "Derek Colman-Brusa"
+        },
+        "stats": [
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4911674",
+         "displayName": "Isaiah Ward"
+        },
+        "stats": [
+         "1",
+         "1",
+         "0",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5083238",
+         "displayName": "Hunter Green"
+        },
+        "stats": [
+         "1",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5142595",
+         "displayName": "Zaydrius Rainey-Sale"
+        },
+        "stats": [
+         "1",
+         "0",
+         "0",
+         "0.5",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5158778",
+         "displayName": "Logan George"
+        },
+        "stats": [
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5210472",
+         "displayName": "Elijah Durr"
+        },
+        "stats": [
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "team": {
+     "id": "2483",
+     "displayName": "Oregon Ducks"
+    },
+    "statistics": [
+     {
+      "name": "passing",
+      "keys": [
+       "completions/passingAttempts",
+       "passingYards",
+       "yardsPerPassAttempt",
+       "passingTouchdowns",
+       "interceptions",
+       "adjQBR"
+      ],
+      "labels": [
+       "C/ATT",
+       "YDS",
+       "AVG",
+       "TD",
+       "INT",
+       "QBR"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5079572",
+         "displayName": "Dylan Raiola"
+        },
+        "stats": [
+         "21/35",
+         "214",
+         "6.1",
+         "1",
+         "0",
+         "38.1"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4922988",
+         "displayName": "Jamari Johnson"
+        },
+        "stats": [
+         "1/1",
+         "10",
+         "10.0",
+         "1",
+         "0",
+         "--"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "rushing",
+      "keys": [
+       "rushingAttempts",
+       "rushingYards",
+       "yardsPerRushAttempt",
+       "rushingTouchdowns",
+       "longRushing"
+      ],
+      "labels": [
+       "CAR",
+       "YDS",
+       "AVG",
+       "TD",
+       "LONG"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5198506",
+         "displayName": "Brandon Smith"
+        },
+        "stats": [
+         "21",
+         "100",
+         "4.8",
+         "1",
+         "20"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5146711",
+         "displayName": "Da'Jaun Riggs"
+        },
+        "stats": [
+         "2",
+         "7",
+         "3.5",
+         "0",
+         "4"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4684421",
+         "displayName": "Simeon Price"
+        },
+        "stats": [
+         "1",
+         "2",
+         "2.0",
+         "0",
+         "2"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5141423",
+         "displayName": "Jordon Davison"
+        },
+        "stats": [
+         "2",
+         "1",
+         "0.5",
+         "0",
+         "2"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5141586",
+         "displayName": "Dakorien Moore"
+        },
+        "stats": [
+         "3",
+         "-6",
+         "-2.0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079572",
+         "displayName": "Dylan Raiola"
+        },
+        "stats": [
+         "3",
+         "-8",
+         "-2.7",
+         "0",
+         "9"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "receiving",
+      "keys": [
+       "receptions",
+       "receivingYards",
+       "yardsPerReception",
+       "receivingTouchdowns",
+       "longReception"
+      ],
+      "labels": [
+       "REC",
+       "YDS",
+       "AVG",
+       "TD",
+       "LONG"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5141586",
+         "displayName": "Dakorien Moore"
+        },
+        "stats": [
+         "6",
+         "67",
+         "11.2",
+         "0",
+         "16"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5198506",
+         "displayName": "Brandon Smith"
+        },
+        "stats": [
+         "5",
+         "47",
+         "9.4",
+         "0",
+         "14"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079519",
+         "displayName": "Jeremiah McClellan"
+        },
+        "stats": [
+         "2",
+         "37",
+         "18.5",
+         "0",
+         "24"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4685565",
+         "displayName": "Evan Stewart"
+        },
+        "stats": [
+         "3",
+         "29",
+         "9.7",
+         "0",
+         "17"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5158995",
+         "displayName": "Jalen Lott"
+        },
+        "stats": [
+         "2",
+         "17",
+         "8.5",
+         "0",
+         "13"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4922988",
+         "displayName": "Jamari Johnson"
+        },
+        "stats": [
+         "2",
+         "14",
+         "7.0",
+         "1",
+         "9"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5159026",
+         "displayName": "Kendre Harrison"
+        },
+        "stats": [
+         "1",
+         "10",
+         "10.0",
+         "1",
+         "10"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4684421",
+         "displayName": "Simeon Price"
+        },
+        "stats": [
+         "1",
+         "3",
+         "3.0",
+         "0",
+         "3"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "defensive",
+      "keys": [
+       "totalTackles",
+       "soloTackles",
+       "sacks",
+       "tacklesForLoss",
+       "passesDefended",
+       "hurries",
+       "defensiveTouchdowns"
+      ],
+      "labels": [
+       "TOT",
+       "SOLO",
+       "SACKS",
+       "TFL",
+       "PD",
+       "QB HUR",
+       "TD"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "4685399",
+         "displayName": "Devon Jackson"
+        },
+        "stats": [
+         "12",
+         "6",
+         "1",
+         "2",
+         "0",
+         "1",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5141617",
+         "displayName": "Na'eem Offord"
+        },
+        "stats": [
+         "7",
+         "5",
+         "0",
+         "0.5",
+         "1",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079642",
+         "displayName": "Dylan Williams"
+        },
+        "stats": [
+         "6",
+         "2",
+         "0",
+         "2",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5142588",
+         "displayName": "Koi Perich"
+        },
+        "stats": [
+         "6",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4685244",
+         "displayName": "Bear Alexander"
+        },
+        "stats": [
+         "5",
+         "3",
+         "0.5",
+         "0.5",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079551",
+         "displayName": "Ify Obidegwu"
+        },
+        "stats": [
+         "5",
+         "2",
+         "0",
+         "0.5",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4871052",
+         "displayName": "Matayo Uiagalelei"
+        },
+        "stats": [
+         "4",
+         "3",
+         "1",
+         "1",
+         "0",
+         "2",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079753",
+         "displayName": "Peyton Woodyard"
+        },
+        "stats": [
+         "3",
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5141608",
+         "displayName": "Gavin Nix"
+        },
+        "stats": [
+         "3",
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5158936",
+         "displayName": "Davon Benjamin"
+        },
+        "stats": [
+         "3",
+         "2",
+         "0.5",
+         "1.5",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4899488",
+         "displayName": "A'Mauri Washington"
+        },
+        "stats": [
+         "3",
+         "1",
+         "0",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5041962",
+         "displayName": "Jerry Mixon"
+        },
+        "stats": [
+         "3",
+         "1",
+         "0",
+         "0.5",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079310",
+         "displayName": "Aydin Breland"
+        },
+        "stats": [
+         "3",
+         "1",
+         "0",
+         "0.5",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5141730",
+         "displayName": "Nasir Wyatt"
+        },
+        "stats": [
+         "2",
+         "2",
+         "1",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5077878",
+         "displayName": "Carl Williams IV"
+        },
+        "stats": [
+         "2",
+         "1",
+         "1",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079710",
+         "displayName": "Elijah Rushing"
+        },
+        "stats": [
+         "2",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5198309",
+         "displayName": "Devin Jackson"
+        },
+        "stats": [
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5159063",
+         "displayName": "Jett Washington"
+        },
+        "stats": [
+         "1",
+         "1",
+         "1",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5391529",
+         "displayName": "Cole Thomas"
+        },
+        "stats": [
+         "1",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "scoringPlays": [
+  {
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "text": "Tyler Robles 37 Yd Field Goal  ",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 485.0,
+    "displayValue": "8:05"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "team": {
+    "id": "264",
+    "displayName": "Washington Huskies"
+   }
+  },
+  {
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "text": "Gage Hurych 26 Yd Field Goal  ",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 897.0,
+    "displayValue": "14:57"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "team": {
+    "id": "2483",
+    "displayName": "Oregon Ducks"
+   }
+  },
+  {
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Dezmen Roebuck 24 Yd pass from Demond Williams Jr. (Tyler Robles Kick)",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 751.0,
+    "displayValue": "12:31"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "264",
+    "displayName": "Washington Huskies"
+   }
+  },
+  {
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "text": "Tyler Robles 46 Yd Field Goal  ",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 304.0,
+    "displayValue": "5:04"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "team": {
+    "id": "264",
+    "displayName": "Washington Huskies"
+   }
+  },
+  {
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "text": "Gage Hurych 49 Yd Field Goal  ",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 118.0,
+    "displayValue": "1:58"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "team": {
+    "id": "2483",
+    "displayName": "Oregon Ducks"
+   }
+  },
+  {
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Jamari Johnson 9 Yd pass from Dylan Raiola (Gage Hurych Kick)",
+   "period": {
+    "number": 3
+   },
+   "clock": {
+    "value": 758.0,
+    "displayValue": "12:38"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "2483",
+    "displayName": "Oregon Ducks"
+   }
+  },
+  {
+   "type": {
+    "id": "68",
+    "text": "Rushing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Demond Williams Jr. 5 Yd Run (Tyler Robles Kick)",
+   "period": {
+    "number": 3
+   },
+   "clock": {
+    "value": 351.0,
+    "displayValue": "5:51"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "264",
+    "displayName": "Washington Huskies"
+   }
+  },
+  {
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Chris Lawson 75 Yd pass from Demond Williams Jr. (Tyler Robles Kick)",
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "value": 890.0,
+    "displayValue": "14:50"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "264",
+    "displayName": "Washington Huskies"
+   }
+  },
+  {
+   "type": {
+    "id": "68",
+    "text": "Rushing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Brandon Smith 20 Yd Run (Dylan Raiola Pass to Jamari Johnson for Two-Point Conversion)",
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "value": 565.0,
+    "displayValue": "9:25"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "2483",
+    "displayName": "Oregon Ducks"
+   }
+  },
+  {
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Kendre Harrison 10 Yd pass from Jamari Johnson (Gage Hurych PAT failed)",
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "value": 69.0,
+    "displayValue": "1:09"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "2483",
+    "displayName": "Oregon Ducks"
+   }
+  },
+  {
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Decker DeGraaf 3 Yd pass from Demond Williams Jr. (Two-Point Pass Conversion Failed)",
+   "period": {
+    "number": 6
+   },
+   "clock": {
+    "value": 0.0,
+    "displayValue": "0:00"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "264",
+    "displayName": "Washington Huskies"
+   }
+  }
+ ]
+}

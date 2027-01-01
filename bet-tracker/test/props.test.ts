@@ -107,8 +107,9 @@ describe('player_prop input', () => {
     expect(issues({ selection: { kind: 'over' } })).toEqual([
       'anytime_td selections: yes (got over)',
     ]);
-    expect(issues({ sport: 'ncaaf' })).toEqual([
-      'anytime_td is for nfl only (got ncaaf)',
+    expect(issues({ sport: 'ncaaf' })).toEqual([]);
+    expect(issues({ sport: 'wnba' })).toEqual([
+      'anytime_td is for nfl, ncaaf only (got wnba)',
     ]);
   });
 

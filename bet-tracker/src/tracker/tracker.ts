@@ -94,6 +94,7 @@ import {
 import {
   DEFAULT_PROP_PARAMS,
   evaluateProp,
+  isInitialName,
   PROP_SPECS,
   propPregame,
   sameTeam,
@@ -481,11 +482,33 @@ export class Tracker extends EventEmitter {
       .get();
   }
 
+  /** Teams in this event with an open prop on a player entered by initial. */
+  private initialTeams(e: EventRow): string[] {
+    const open = this.db
+      .select()
+      .from(legs)
+      .where(
+        and(
+          eq(legs.eventId, e.id),
+          eq(legs.status, 'open'),
+          eq(legs.market, 'player_prop')
+        )
+      )
+      .all()
+      .filter((l) => l.side && isInitialName(l.playerName ?? ''));
+    return [
+      ...new Set(
+        open.map((l) => (l.side === 'home' ? e.homeName : e.awayName))
+      ),
+    ];
+  }
+
   /**
    * Box scores and plays for started events with an open player prop or
    * first field goal type leg: with each live poll, then after the final
-   * until the provider marks the box score complete (gives up a day after
-   * the start). Returns the events fetched.
+   * until the provider marks the box score complete (hourly once the game is
+   * a day old, e.g. a bet entered late). A player entered by initial also
+   * needs his team's roster, fetched once. Returns the events fetched.
    */
   private async refreshPlayerStats(result: TickResult): Promise<string[]> {
     const rows = this.db
@@ -506,21 +529,36 @@ export class Tracker extends EventEmitter {
       const prev = e.playerStatsJson
         ? (JSON.parse(e.playerStatsJson) as PlayerStats)
         : null;
-      if (prev?.final) continue;
+      const noRoster = this.initialTeams(e).filter((t) => !prev?.rosters?.[t]);
+      if (prev?.final && !noRoster.length) continue;
       const due =
         result.polled.includes(e.id) ||
         !e.playerStatsAt ||
         addSeconds(new Date(e.playerStatsAt), this.opts.polling.liveSeconds) <=
           now;
-      const tooOld =
+      const waiting =
         e.status === 'final' &&
-        now.getTime() - new Date(e.startTime).getTime() > 24 * 3600_000;
-      if (!due || tooOld) continue;
-      let stats: PlayerStats | null = null;
+        now.getTime() - new Date(e.startTime).getTime() > 24 * 3600_000 &&
+        !!e.playerStatsAt &&
+        addSeconds(new Date(e.playerStatsAt), 3600) > now;
+      if (!due || waiting) continue;
+      let stats: PlayerStats | null = prev?.final ? prev : null;
       try {
-        stats = await this.providers.playerStats(e);
+        stats ??= await this.providers.playerStats(e);
       } catch (err) {
         result.errors.push(`box score ${e.id}: ${(err as Error).message}`);
+      }
+      if (stats) {
+        const rosters = { ...prev?.rosters };
+        for (const team of noRoster) {
+          try {
+            const r = await this.providers.roster(e, team);
+            if (r) rosters[team] = r;
+          } catch (err) {
+            result.errors.push(`roster ${team}: ${(err as Error).message}`);
+          }
+        }
+        if (Object.keys(rosters).length) stats = { ...stats, rosters };
       }
       this.db
         .update(events)

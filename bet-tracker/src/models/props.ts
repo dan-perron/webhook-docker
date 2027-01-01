@@ -1,4 +1,10 @@
-import type { PropType, SelectionKind, Side } from '../domain/types.js';
+import {
+  PROP_SPORTS,
+  type PropType,
+  type SelectionKind,
+  type Side,
+  type Sport,
+} from '../domain/types.js';
 import type {
   GameState,
   PlayerStatKey,
@@ -25,13 +31,15 @@ import { certain, type Outcome } from './types.js';
 // NBA minutes (pace-blended), MLB plate appearances (batters) or outs left
 // in his pitch budget (pitchers).
 
-type PropSport = 'nfl' | 'nba' | 'mlb';
+type PropSport = (typeof PROP_SPORTS)[number];
+const FOOTBALL = ['nfl', 'ncaaf'] as const;
 
 /** What a prop type accepts and how it is counted. */
 export interface PropSpec {
   /** Shown after the player's name, e.g. "Sam LaPorta anytime TD". */
   label: string;
-  sport: PropSport;
+  /** Sports that take it. */
+  sports: readonly PropSport[];
   selections: readonly SelectionKind[];
   /** Over/under props need a line; yes/no props take none. */
   line: boolean;
@@ -46,8 +54,8 @@ export interface PropSpec {
   /** MLB: whose box score line (batting or pitching) counts. */
   role?: 'batter' | 'pitcher';
   /**
-   * NFL yardage and receptions: the final stat is normal, with the per-stat
-   * SD from config (`props.nfl.sd`). `canFall`: yardage can go down.
+   * Football yardage and receptions: the final stat is normal, with the
+   * per-stat SD from config (`props.nfl.sd`, `props.ncaaf.sd`). `canFall`: yardage can go down.
    */
   normal?: { canFall: boolean };
 }
@@ -55,13 +63,13 @@ export interface PropSpec {
 export const PROP_SPECS: Record<PropType, PropSpec> = {
   anytime_td: {
     label: 'anytime TD',
-    sport: 'nfl',
+    sports: FOOTBALL,
     selections: ['yes'],
     line: false,
   },
   passing_yards: {
     label: 'passing yards',
-    sport: 'nfl',
+    sports: FOOTBALL,
     selections: ['over', 'under'],
     line: true,
     stats: ['passingYards'],
@@ -69,7 +77,7 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
   },
   rushing_yards: {
     label: 'rushing yards',
-    sport: 'nfl',
+    sports: FOOTBALL,
     selections: ['over', 'under'],
     line: true,
     stats: ['rushingYards'],
@@ -77,7 +85,7 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
   },
   receiving_yards: {
     label: 'receiving yards',
-    sport: 'nfl',
+    sports: FOOTBALL,
     selections: ['over', 'under'],
     line: true,
     stats: ['receivingYards'],
@@ -85,7 +93,7 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
   },
   receptions: {
     label: 'receptions',
-    sport: 'nfl',
+    sports: FOOTBALL,
     selections: ['over', 'under'],
     line: true,
     stats: ['receptions'],
@@ -93,7 +101,7 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
   },
   points: {
     label: 'points',
-    sport: 'nba',
+    sports: ['nba'],
     selections: ['over', 'under'],
     line: true,
     stats: ['points'],
@@ -101,7 +109,7 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
   },
   rebounds: {
     label: 'rebounds',
-    sport: 'nba',
+    sports: ['nba'],
     selections: ['over', 'under'],
     line: true,
     stats: ['rebounds'],
@@ -109,7 +117,7 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
   },
   assists: {
     label: 'assists',
-    sport: 'nba',
+    sports: ['nba'],
     selections: ['over', 'under'],
     line: true,
     stats: ['assists'],
@@ -117,7 +125,7 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
   },
   threes: {
     label: 'threes',
-    sport: 'nba',
+    sports: ['nba'],
     selections: ['over', 'under'],
     line: true,
     stats: ['threePointFieldGoalsMade'],
@@ -125,7 +133,7 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
   },
   pra: {
     label: 'pts+reb+ast',
-    sport: 'nba',
+    sports: ['nba'],
     selections: ['over', 'under'],
     line: true,
     stats: ['points', 'rebounds', 'assists'],
@@ -133,7 +141,7 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
   },
   home_runs: {
     label: 'home runs',
-    sport: 'mlb',
+    sports: ['mlb'],
     selections: ['over', 'under', 'yes'],
     line: true,
     yesLine: 0.5,
@@ -144,7 +152,7 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
   },
   total_bases: {
     label: 'total bases',
-    sport: 'mlb',
+    sports: ['mlb'],
     selections: ['over', 'under'],
     line: true,
     stats: ['totalBases'],
@@ -154,7 +162,7 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
   },
   hits: {
     label: 'hits',
-    sport: 'mlb',
+    sports: ['mlb'],
     selections: ['over', 'under'],
     line: true,
     stats: ['hits'],
@@ -163,7 +171,7 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
   },
   pitcher_strikeouts: {
     label: 'strikeouts',
-    sport: 'mlb',
+    sports: ['mlb'],
     selections: ['over', 'under'],
     line: true,
     stats: ['pitchingStrikeouts'],
@@ -172,7 +180,7 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
   },
   pitcher_outs: {
     label: 'outs recorded',
-    sport: 'mlb',
+    sports: ['mlb'],
     selections: ['over', 'under'],
     line: true,
     stats: ['pitchingOuts'],
@@ -183,8 +191,8 @@ export const PROP_SPECS: Record<PropType, PropSpec> = {
 
 /** Prop types offered for a sport. */
 export const propTypesFor = (sport: string): PropType[] =>
-  (Object.keys(PROP_SPECS) as PropType[]).filter(
-    (t) => PROP_SPECS[t].sport === sport
+  (Object.keys(PROP_SPECS) as PropType[]).filter((t) =>
+    (PROP_SPECS[t].sports as readonly string[]).includes(sport)
   );
 
 export interface PropParams {
@@ -196,10 +204,12 @@ export interface PropParams {
   /** Assumed two-way hold on an over/under prop price (and to hit a HR). */
   overUnderHold: { upTo200: number; above200: number };
   /**
-   * NFL yardage and receptions: full-game SD per prop type. Lives only in
-   * config (config/default.cjs `props.nfl`); there is no default here.
+   * Football yardage and receptions: full-game SD per prop type. Lives only
+   * in config (config/default.cjs `props.nfl`, `props.ncaaf`); there is no
+   * default here.
    */
   nfl?: { sd: Partial<Record<PropType, number>> };
+  ncaaf?: { sd: Partial<Record<PropType, number>> };
   nba: {
     /** Minutes a player is assumed to play (before he has any). */
     expectedMinutes: number;
@@ -250,17 +260,49 @@ export function propPregame(
   return { p: devigSingle(price, hold), hold };
 }
 
-/** Name key: case, accents, punctuation and Jr./III suffixes ignored. */
-export function playerKey(name: string): string {
-  return name
+const SUFFIX = /^(jr|sr|ii|iii|iv|v)$/;
+
+/** Lowercase name tokens; leading initials are one token (D.J. = DJ). */
+function nameTokens(name: string): string[] {
+  const t = name
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
-    .replace(/[.'’-]/g, '')
-    .split(/\s+/)
-    .filter((t) => t && !/^(jr|sr|ii|iii|iv|v)$/.test(t))
-    .join(' ');
+    .replace(/['’-]/g, '')
+    .split(/[\s.,]+/)
+    .filter(Boolean);
+  let n = 0;
+  while (n < t.length - 1 && t[n]!.length === 1) n++;
+  return n > 1 ? [t.slice(0, n).join(''), ...t.slice(n)] : t;
 }
+
+/** Name key: case, accents, punctuation and Jr./III suffixes ignored. */
+export const playerKey = (name: string): string =>
+  nameTokens(name)
+    .filter((t, i) => i === 0 || !SUFFIX.test(t))
+    .join(' ');
+
+const suffixOf = (name: string): string | null =>
+  nameTokens(name)
+    .slice(1)
+    .find((t) => SUFFIX.test(t)) ?? null;
+
+/** "D. Phillips Jr.": only the first initial is known. */
+export function isInitialName(name: string): boolean {
+  const k = playerKey(name).split(' ');
+  return k.length > 1 && k[0]!.length === 1;
+}
+
+const matchesInitial = (entered: string, full: string): boolean => {
+  const [a, b] = [playerKey(entered), playerKey(full)];
+  const [sa, sb] = [suffixOf(entered), suffixOf(full)];
+  return (
+    a[0] === b[0] &&
+    a.slice(a.indexOf(' ')) === b.slice(b.indexOf(' ')) &&
+    b.includes(' ') &&
+    (!sa || !sb || sa === sb)
+  );
+};
 
 /**
  * The box score's team name and the event's can differ in small ways (MLB
@@ -269,16 +311,84 @@ export function playerKey(name: string): string {
 export const sameTeam = (a: string, b: string) =>
   normalizeName(a) === normalizeName(b) || nameScore(a, [b]) >= 0.85;
 
-/** A player's box score lines (several categories can name him). */
-function playerLines(
+interface FoundPlayer {
+  name: string;
+  /** His box score lines (several categories can name him). */
+  lines: PlayerStatLine[];
+  /** Touchdown plays crediting him. */
+  scored: TouchdownPlay[];
+}
+
+export interface PlayerMatch {
+  /** The one player the entered name can be; null if none, or several. */
+  player: FoundPlayer | null;
+  /** Every player it could be, when more than one: never guessed between. */
+  candidates: string[];
+  /** Matched on an initial without the team's roster to rule out others. */
+  unchecked: boolean;
+}
+
+/**
+ * Who an entered name is, within his team: the same name (playerKey), else
+ * initial + last name. The pool is the box score, the touchdown scorers and,
+ * when fetched, the team's roster (a namesake may have no box score line). A
+ * Jr./III settles it only if it leaves exactly one player.
+ */
+export function findPlayer(
   stats: PlayerStats,
-  player: string,
+  entered: string,
   team: string | null
-): PlayerStatLine[] {
-  const key = playerKey(player);
-  return stats.players.filter(
-    (l) => playerKey(l.name) === key && (!team || sameTeam(l.team, team))
+): PlayerMatch {
+  const onTeam = (t: string | null) => !team || !t || sameTeam(t, team);
+  const people = new Map<string, { name: string; lines: PlayerStatLine[] }>();
+  const idOf = (x: { id?: string; name: string }) =>
+    x.id ?? `${playerKey(x.name)}|${suffixOf(x.name) ?? ''}`;
+  for (const l of stats.players) {
+    if (!onTeam(l.team)) continue;
+    const p = people.get(idOf(l));
+    if (p) p.lines.push(l);
+    else people.set(idOf(l), { name: l.name, lines: [l] });
+  }
+  const rosters = Object.entries(stats.rosters ?? {}).filter(([t]) =>
+    onTeam(t)
   );
+  for (const [, roster] of rosters)
+    for (const r of roster)
+      if (!people.has(idOf(r)))
+        people.set(idOf(r), { name: r.name, lines: [] });
+  const scorers = stats.touchdowns.filter((t) => t.scorer && onTeam(t.team));
+  for (const { scorer } of scorers) {
+    const key = playerKey(scorer!);
+    if (![...people.values()].some((p) => playerKey(p.name) === key))
+      people.set(idOf({ name: scorer! }), { name: scorer!, lines: [] });
+  }
+
+  const all = [...people.values()];
+  const key = playerKey(entered);
+  let found = all.filter((p) => playerKey(p.name) === key);
+  const byInitial = !found.length && isInitialName(entered);
+  if (byInitial) found = all.filter((p) => matchesInitial(entered, p.name));
+  const suffix = suffixOf(entered);
+  if (found.length > 1 && suffix) {
+    const same = found.filter((p) => suffixOf(p.name) === suffix);
+    if (same.length === 1) found = same;
+  }
+  const unchecked = byInitial && !rosters.length;
+  if (found.length !== 1)
+    return {
+      player: null,
+      candidates: found.map((p) => p.name),
+      unchecked,
+    };
+  const p = found[0]!;
+  const own = playerKey(p.name);
+  const shared = all.filter((x) => playerKey(x.name) === own).length > 1;
+  const scored = scorers.filter(
+    (t) =>
+      playerKey(t.scorer!) === own &&
+      (!shared || suffixOf(t.scorer!) === suffixOf(p.name))
+  );
+  return { player: { ...p, scored }, candidates: [], unchecked };
 }
 
 export interface PlayerTouchdowns {
@@ -319,14 +429,9 @@ export function playerTouchdowns(
   team: string | null,
   rushRecOnly = false
 ): PlayerTouchdowns {
-  const key = playerKey(player);
-  const lines = playerLines(stats, player, team);
-  const scored = stats.touchdowns.filter(
-    (t) =>
-      t.scorer != null &&
-      playerKey(t.scorer) === key &&
-      (!team || !t.team || sameTeam(t.team, team))
-  );
+  const who = findPlayer(stats, player, team).player;
+  const lines = who?.lines ?? [];
+  const scored = who?.scored ?? [];
   const plays = rushRecOnly ? scored.filter(isRushRecPlay) : scored;
   const box = lines.reduce((n, l) => n + boxTouchdowns(l, rushRecOnly), 0);
   return {
@@ -383,6 +488,24 @@ export function evaluateProp(
       },
     };
   }
+  const who = findPlayer(stats, leg.player, leg.team);
+  const over = state.status === 'final' && stats.final;
+  if (who.candidates.length) {
+    const note = `${leg.player} could be ${who.candidates.join(' or ')}: give the full name with update_leg, or settle by hand`;
+    return over
+      ? unverified({ pregame: round(pregame) }, note)
+      : {
+          outcome: { win: pregame, push: 0 },
+          status: 'open',
+          model: 'prop_pregame',
+          inputs: { pregame: round(pregame), note },
+        };
+  }
+  if (over && who.player && who.unchecked)
+    return unverified(
+      { pregame: round(pregame) },
+      `${leg.player} looks like ${who.player.name}, but the team's roster could not be checked for others: give the full name with update_leg, or settle by hand`
+    );
   if (leg.propType === 'anytime_td')
     return anytimeTd(leg, state, stats, pregame);
   return overUnderProp(leg, state, stats, pregame, withDefaults(params));
@@ -437,13 +560,49 @@ function anytimeTd(
       // A More/Less TD pick has a line; a yes/no anytime TD doesn't.
       inputs: { ...inputs, ...(leg.pick6 ? overLineNote(td.count, 0.5) : {}) },
     };
-  const f = Math.max(0, Math.min(1, state.fractionRemaining));
+  const f = gameLeft(state, leg.side ?? null, OT_TD_SHARE);
   return {
     outcome: { win: less ? pregame ** f : 1 - (1 - pregame) ** f, push: 0 },
     status: 'open',
     model: 'prop_live',
     inputs: { ...inputs, fractionRemaining: round(f, 3) },
   };
+}
+
+/**
+ * What one college overtime possession (from the 25) is worth, as a share of
+ * a team's regulation output: 18 of 372 yards, 0.62 of 3.25 touchdowns (37
+ * overtime games among 939 in 2026).
+ */
+const OT_YARD_SHARE = 0.05;
+const OT_TD_SHARE = 0.19;
+/** College games still level after the first overtime (11 of 37). */
+const SECOND_OT = 0.3;
+
+/**
+ * Share of the player's game still to come. College overtime has no clock:
+ * each team gets one possession in each of the first two overtimes, then
+ * only two-point tries, which count for no stats. The team without the ball
+ * may or may not have had its turn, so it counts half. The NFL keeps the
+ * game clock.
+ */
+function gameLeft(
+  state: GameState,
+  side: Side | null,
+  perPossession: number
+): number {
+  const f = Math.max(0, Math.min(1, state.fractionRemaining));
+  if (state.sport !== 'ncaaf' || f > 0 || state.status !== 'in') return f;
+  const period = state.period ?? 4;
+  if (period <= 4)
+    return state.home.score === state.away.score
+      ? perPossession * (1 + SECOND_OT)
+      : 0;
+  if (period > 6) return 0;
+  const ball =
+    state.situation?.kind === 'football' ? state.situation.possession : null;
+  const now = side && ball === side ? 1 : 0.5;
+  return perPossession * (now + (period === 5 ? SECOND_OT : 0));
 }
 
 /** No line at all in the final box score: he may not have played. */
@@ -572,7 +731,8 @@ function overUnderProp(
 ): LegEvaluation {
   const spec = PROP_SPECS[leg.propType];
   const { kind, line } = asOverUnder(leg);
-  const lines = playerLines(stats, leg.player, leg.team).filter((l) =>
+  const who = findPlayer(stats, leg.player, leg.team).player;
+  const lines = (who?.lines ?? []).filter((l) =>
     spec.role === 'pitcher'
       ? l.stats.pitchingOuts != null
       : spec.role === 'batter'
@@ -581,7 +741,7 @@ function overUnderProp(
   );
   const current = statTotal(lines, spec.stats!, spec.normal?.canFall);
   const pOver = kind === 'over' ? pregame : 1 - pregame;
-  const sd = spec.normal ? nflSd(leg.propType, params) : 0;
+  const sd = spec.normal ? footballSd(state.sport, leg.propType, params) : 0;
   const fullMean = spec.normal
     ? normalMean(line, pOver, sd)
     : calibrateMean(line, pOver, spec.dispersion!);
@@ -595,7 +755,7 @@ function overUnderProp(
   if (state.status === 'final' && stats.final) {
     const line0 = lines[0];
     if (!line0) return unverified(base);
-    if (spec.sport === 'nba' && !(line0.stats.minutes! > 0))
+    if (state.sport === 'nba' && !(line0.stats.minutes! > 0))
       return unverified(
         base,
         'did not play: settle by hand (void at most books)'
@@ -610,7 +770,7 @@ function overUnderProp(
   }
 
   if (spec.normal) {
-    const f = Math.max(0, Math.min(1, state.fractionRemaining));
+    const f = gameLeft(state, leg.side ?? null, OT_YARD_SHARE);
     const mean = current + fullMean * f;
     const sdNow = sd * Math.sqrt(f);
     return {
@@ -630,7 +790,7 @@ function overUnderProp(
 
   const rest: Remaining | null = !lines.length
     ? null
-    : spec.sport === 'nba'
+    : state.sport === 'nba'
       ? nbaRemaining(lines[0]!, state, fullMean, current, params)
       : spec.role === 'pitcher'
         ? pitcherRemaining(lines[0]!, state, leg, fullMean, params)
@@ -705,13 +865,14 @@ function statTotal(
   );
 }
 
-// --- NFL: yardage and receptions (normal) ----------------------------------------
+// --- Football: yardage and receptions (normal) ----------------------------------------
 
-/** The configured full-game SD of an NFL stat. */
-function nflSd(type: PropType, params: PropParams): number {
-  const sd = params.nfl?.sd[type];
+/** The configured full-game SD of an NFL or college stat. */
+function footballSd(sport: Sport, type: PropType, params: PropParams): number {
+  const league = sport === 'ncaaf' ? 'ncaaf' : 'nfl';
+  const sd = params[league]?.sd[type];
   if (!(sd! > 0))
-    throw new Error(`no SD configured for ${type} (props.nfl.sd)`);
+    throw new Error(`no SD configured for ${type} (props.${league}.sd)`);
   return sd!;
 }
 

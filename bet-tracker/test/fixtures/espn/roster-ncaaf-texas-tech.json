@@ -1,0 +1,419 @@
+{
+ "athletes": [
+  {
+   "position": "offense",
+   "items": [
+    {
+     "id": "5216853",
+     "displayName": "Ren Brown"
+    },
+    {
+     "id": "5217186",
+     "displayName": "Chase Campbell"
+    },
+    {
+     "id": "5276590",
+     "displayName": "Stephen Cannon"
+    },
+    {
+     "id": "4695195",
+     "displayName": "Jett Carpenter"
+    },
+    {
+     "id": "4867887",
+     "displayName": "Terrance Carter Jr."
+    },
+    {
+     "id": "5205094",
+     "displayName": "Connor Carty"
+    },
+    {
+     "id": "4773919",
+     "displayName": "Thomas Castellanos"
+    },
+    {
+     "id": "4870663",
+     "displayName": "Jordan Church"
+    },
+    {
+     "id": "5156431",
+     "displayName": "Cash Cleveland"
+    },
+    {
+     "id": "5290505",
+     "displayName": "Jacob Crow"
+    },
+    {
+     "id": "5139098",
+     "displayName": "Ellis Davis"
+    },
+    {
+     "id": "5217704",
+     "displayName": "Michael Dever"
+    },
+    {
+     "id": "5193580",
+     "displayName": "Cameron Dickey"
+    },
+    {
+     "id": "4916941",
+     "displayName": "Coy Eakin"
+    },
+    {
+     "id": "5081994",
+     "displayName": "Jack Esparza"
+    },
+    {
+     "id": "5151618",
+     "displayName": "Kirk Francis"
+    },
+    {
+     "id": "5172263",
+     "displayName": "Tristian Gentry"
+    },
+    {
+     "id": "5216631",
+     "displayName": "Elias Gillen"
+    },
+    {
+     "id": "5205021",
+     "displayName": "Bryce Gilmore"
+    },
+    {
+     "id": "5215631",
+     "displayName": "Danilo Guberinich"
+    },
+    {
+     "id": "5126468",
+     "displayName": "Will Hammond"
+    },
+    {
+     "id": "5196027",
+     "displayName": "Michael Henderson III"
+    },
+    {
+     "id": "5119602",
+     "displayName": "Holton Hendrix"
+    },
+    {
+     "id": "5193588",
+     "displayName": "Jackson Hildebrand"
+    },
+    {
+     "id": "5079492",
+     "displayName": "Micah Hudson"
+    },
+    {
+     "id": "5290995",
+     "displayName": "Imari Jehiel"
+    },
+    {
+     "id": "4923295",
+     "displayName": "Kenny Johnson"
+    },
+    {
+     "id": "5195409",
+     "displayName": "Bryson Jones"
+    },
+    {
+     "id": "5227057",
+     "displayName": "Jalen Jones"
+    },
+    {
+     "id": "5141535",
+     "displayName": "Lloyd Jones III"
+    },
+    {
+     "id": "5294080",
+     "displayName": "Quintaelyn Joyner"
+    },
+    {
+     "id": "4917949",
+     "displayName": "Quinten Joyner"
+    },
+    {
+     "id": "5220256",
+     "displayName": "Donte Lee Jr."
+    },
+    {
+     "id": "4714278",
+     "displayName": "Jason Llewellyn"
+    },
+    {
+     "id": "5209381",
+     "displayName": "Matt Ludwig"
+    },
+    {
+     "id": "5216552",
+     "displayName": "Garin Maley"
+    },
+    {
+     "id": "5161834",
+     "displayName": "Jerald Mays"
+    },
+    {
+     "id": "5207800",
+     "displayName": "Patrick McMath"
+    },
+    {
+     "id": "5204682",
+     "displayName": "Felix Ojo"
+    },
+    {
+     "id": "5294079",
+     "displayName": "Holden Phillips"
+    },
+    {
+     "id": "5144440",
+     "displayName": "Jacob Ponton"
+    },
+    {
+     "id": "5306772",
+     "displayName": "Kai Powell"
+    },
+    {
+     "id": "5290564",
+     "displayName": "Ashton Rowden"
+    },
+    {
+     "id": "4917335",
+     "displayName": "Howard Sampson"
+    },
+    {
+     "id": "4911838",
+     "displayName": "Daniel Sill"
+    },
+    {
+     "id": "5079691",
+     "displayName": "Malcolm Simmons"
+    },
+    {
+     "id": "5186738",
+     "displayName": "Leyton Stone"
+    },
+    {
+     "id": "5310308",
+     "displayName": "Loic Tshibangu"
+    }
+   ]
+  },
+  {
+   "position": "defense",
+   "items": [
+    {
+     "id": "5147841",
+     "displayName": "Charles Anderson Jr."
+    },
+    {
+     "id": "5280608",
+     "displayName": "Kaegan Ash"
+    },
+    {
+     "id": "5088887",
+     "displayName": "Amier Boyd"
+    },
+    {
+     "id": "5277001",
+     "displayName": "Aaron Bradshaw"
+    },
+    {
+     "id": "5385738",
+     "displayName": "Christian Bruce"
+    },
+    {
+     "id": "5219124",
+     "displayName": "Bryce Butler"
+    },
+    {
+     "id": "4918424",
+     "displayName": "Jayden Cofield"
+    },
+    {
+     "id": "4908551",
+     "displayName": "John Curry"
+    },
+    {
+     "id": "5077501",
+     "displayName": "Miquel Dingle Jr."
+    },
+    {
+     "id": "5147221",
+     "displayName": "Malik Esquerra"
+    },
+    {
+     "id": "5303727",
+     "displayName": "Amarie Fleming"
+    },
+    {
+     "id": "5195456",
+     "displayName": "Brock Golwas"
+    },
+    {
+     "id": "5141476",
+     "displayName": "Tarrion Grant"
+    },
+    {
+     "id": "5385736",
+     "displayName": "Jamarn Grant II"
+    },
+    {
+     "id": "5280093",
+     "displayName": "LaDamion Guyton"
+    },
+    {
+     "id": "5290750",
+     "displayName": "Luke Hamilton"
+    },
+    {
+     "id": "5149496",
+     "displayName": "Ashton Hampton"
+    },
+    {
+     "id": "4870755",
+     "displayName": "Mikal Harrison-Pilot"
+    },
+    {
+     "id": "5220111",
+     "displayName": "Adam Hill"
+    },
+    {
+     "id": "4702828",
+     "displayName": "A.J. Holmes Jr."
+    },
+    {
+     "id": "5086180",
+     "displayName": "Mateen Ibirogba"
+    },
+    {
+     "id": "5257867",
+     "displayName": "Ayden Johnson"
+    },
+    {
+     "id": "5157307",
+     "displayName": "Jojo Johnson"
+    },
+    {
+     "id": "5264414",
+     "displayName": "Krush Johnson"
+    },
+    {
+     "id": "4870867",
+     "displayName": "Brenden Jordan"
+    },
+    {
+     "id": "5295191",
+     "displayName": "Julien Laventure"
+    },
+    {
+     "id": "5151172",
+     "displayName": "Chris Lemons"
+    },
+    {
+     "id": "5276482",
+     "displayName": "Noah Lewis"
+    },
+    {
+     "id": "5279571",
+     "displayName": "Demarcus Marks"
+    },
+    {
+     "id": "5085390",
+     "displayName": "Davin Martin"
+    },
+    {
+     "id": "5268933",
+     "displayName": "S'Vioarean Martin"
+    },
+    {
+     "id": "4940237",
+     "displayName": "Jamond Mathis"
+    },
+    {
+     "id": "5205479",
+     "displayName": "Braylan McDonald"
+    },
+    {
+     "id": "5147234",
+     "displayName": "Oliver Miles III"
+    },
+    {
+     "id": "5110451",
+     "displayName": "Peyton Morgan"
+    },
+    {
+     "id": "4918133",
+     "displayName": "Ansel Nedore"
+    },
+    {
+     "id": "5273552",
+     "displayName": "Cord Nolan"
+    },
+    {
+     "id": "4683630",
+     "displayName": "Corey Platt Jr."
+    },
+    {
+     "id": "5075540",
+     "displayName": "Brice Pollock"
+    },
+    {
+     "id": "5266861",
+     "displayName": "Maddox Quiller"
+    },
+    {
+     "id": "4921233",
+     "displayName": "Marcus Ramon-Edwards"
+    },
+    {
+     "id": "4833626",
+     "displayName": "Ben Roberts"
+    },
+    {
+     "id": "5215583",
+     "displayName": "Sean Robinson"
+    },
+    {
+     "id": "5385735",
+     "displayName": "Jordan Rogers"
+    },
+    {
+     "id": "5084891",
+     "displayName": "Austin Romaine"
+    },
+    {
+     "id": "5210005",
+     "displayName": "Dylan Singleton"
+    },
+    {
+     "id": "5081987",
+     "displayName": "Wesley Smith"
+    },
+    {
+     "id": "4819260",
+     "displayName": "Adam Trick"
+    }
+   ]
+  },
+  {
+   "position": "specialTeam",
+   "items": [
+    {
+     "id": "5169046",
+     "displayName": "Jacob Hand"
+    },
+    {
+     "id": "5103116",
+     "displayName": "Stone Harrington"
+    },
+    {
+     "id": "5085533",
+     "displayName": "Ian Hershey"
+    },
+    {
+     "id": "5160456",
+     "displayName": "Will Karoll"
+    }
+   ]
+  }
+ ]
+}

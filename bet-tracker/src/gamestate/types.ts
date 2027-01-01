@@ -266,6 +266,11 @@ export interface TouchdownPlay {
   clock: string | null;
 }
 
+export interface RosterPlayer {
+  id: string;
+  name: string;
+}
+
 /** A team's season shooting totals (ESPN team statistics). */
 export interface TeamShooting {
   /** Provider team id. */
@@ -303,6 +308,11 @@ export interface PlayerStats {
   touchdowns: TouchdownPlay[];
   /** Basketball: each team's first made field goal so far, in game order. */
   firstFieldGoals?: FirstFieldGoal[];
+  /**
+   * Full rosters by team name, only for teams with a tracked player entered
+   * by initial ("D. Phillips"): a namesake may have no box score line.
+   */
+  rosters?: Record<string, RosterPlayer[]>;
   fetchedAt: string;
 }
 

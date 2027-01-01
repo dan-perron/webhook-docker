@@ -271,7 +271,8 @@ describe('EspnProvider', () => {
       'ncaaf',
       '2026-10-03'
     );
-    expect(requested).toHaveLength(2);
+    // plus the day before (college games moved back a day)
+    expect(requested).toHaveLength(3);
     expect(requested[1]).toContain('dates=20261004');
     expect(events.length).toBeGreaterThan(40);
     expect(events.every((e) => e.league === 'college-football')).toBe(true);
