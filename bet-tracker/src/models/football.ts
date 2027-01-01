@@ -2,11 +2,12 @@ import type { Side } from '../domain/types.js';
 import type { JointOutcome } from '../domain/value.js';
 import type { FootballSituation, GameState } from '../gamestate/types.js';
 import nflKeyNumbers from './data/nfl-key-numbers.json' with { type: 'json' };
-import type {
-  FootballSigmas,
-  LiveMarginShape,
-  MarginSport,
-  Prior,
+import {
+  isBasketball,
+  type FootballSigmas,
+  type LiveMarginShape,
+  type MarginSport,
+  type Prior,
 } from './prior.js';
 import { leastSquares, logit, normalCdf } from './stats.js';
 import {
@@ -27,7 +28,8 @@ import {
 // partly come back and the sd shrinks slower than sqrt(f).
 // w = NFL key-number weights fitted on historical results
 // (scripts/fit_key_numbers.py); NCAAF uses none. Live, the weights fade with
-// the fraction remaining. Totals ~ Normal discretized to integers. Spreads,
+// the fraction remaining. Totals ~ Normal discretized to integers; live, only
+// totals the game can still end on (liveTotalPmf). Spreads,
 // moneylines and totals are all read off these distributions, and same-game
 // parlays off their joint (footballJoint).
 
@@ -311,11 +313,64 @@ function totalPmf(mean: number, sd: number): { from: number; p: number[] } {
   return { from, p };
 }
 
+/** Share of NFL regular-season games level at the end that finish as ties. */
+const NFL_TIE_SHARE = 0.05;
+
+/** Football scores 1 only on a try, so otherwise no team can add just 1. */
+const canAddOne = (state: GameState) =>
+  isBasketball(state.sport) ||
+  (state.situation?.kind === 'football' && !!state.situation.conversionPending);
+
+/**
+ * Live total pmf: totalPmf moved onto totals the game can still end on.
+ * - Points on the board stay there: mass below the current total is "no more
+ *   scoring" and goes to the current total.
+ * - Football can't add exactly 1 (unless a try is pending): that mass goes
+ *   to +0 and +3, 2:1, which keeps the mean.
+ * - A level game can't end as it stands: "no more scoring" means overtime,
+ *   won by OVERTIME_MARGIN. Only the NFL regular season keeps some ties.
+ */
+function liveTotalPmf(
+  state: GameState,
+  mean: number,
+  sd: number
+): { from: number; p: number[] } {
+  const now = state.home.score + state.away.score;
+  const raw = totalPmf(mean, sd);
+  const p = new Array<number>(
+    Math.max(OVERTIME_MARGIN + 1, raw.from + raw.p.length - now)
+  ).fill(0);
+  raw.p.forEach((x, i) => {
+    p[Math.max(0, raw.from + i - now)]! += x;
+  });
+  if (!canAddOne(state)) {
+    p[0]! += (p[1]! * 2) / 3;
+    p[3]! += p[1]! / 3;
+    p[1] = 0;
+  }
+  if (state.home.score === state.away.score) {
+    const ties = state.sport === 'nfl' && !state.postseason ? NFL_TIE_SHARE : 0;
+    p[OVERTIME_MARGIN]! += p[0]! * (1 - ties);
+    p[0]! *= ties;
+  }
+  return { from: now, p };
+}
+
+/** Whether the game can still end with this margin (home − away) and total. */
+function reachable(state: GameState, margin: number, total: number): boolean {
+  const home = (total + margin) / 2 - state.home.score;
+  const away = (total - margin) / 2 - state.away.score;
+  if (!Number.isInteger(home) || home < 0 || away < 0) return false;
+  return canAddOne(state) || (home !== 1 && away !== 1);
+}
+
 /**
  * Joint outcome of several legs on one game, summed exactly over (margin,
  * total). `totalLink` shifts the expected total per point of |margin| away
  * from its mean (close games run lower-scoring when > 0); default 0 =
- * independent. Returns every non-losing outcome with the legs (indices into
+ * independent. Live, each margin's totals are limited to final scores still
+ * reachable from the current one (the margin's own probability is kept).
+ * Returns every non-losing outcome with the legs (indices into
  * `sels`) that push in it.
  */
 export function footballJoint(
@@ -332,19 +387,31 @@ export function footballJoint(
     for (let m = -MARGIN_RANGE; m <= MARGIN_RANGE; m++)
       meanAbs += Math.abs(m) * pAt(d.margin, m);
   }
-  const base = usesTotal
-    ? totalPmf(d.totalMean, d.totalSd)
-    : { from: 0, p: [1] };
+  const live = state.status !== 'pre';
+  const totals = (mean: number) =>
+    live ? liveTotalPmf(state, mean, d.totalSd) : totalPmf(mean, d.totalSd);
+  const base = usesTotal ? totals(d.totalMean) : { from: 0, p: [1] };
+  const checkScores =
+    live && usesTotal && sels.some((s) => s.market !== 'total');
   const acc = new Map<string, JointOutcome>();
   for (let m = -MARGIN_RANGE; m <= MARGIN_RANGE; m++) {
     const pm = pAt(d.margin, m);
     if (pm < 1e-12) continue;
     const tp =
       usesTotal && totalLink !== 0
-        ? totalPmf(d.totalMean + totalLink * (Math.abs(m) - meanAbs), d.totalSd)
+        ? totals(d.totalMean + totalLink * (Math.abs(m) - meanAbs))
         : base;
+    let scale = pm;
+    if (checkScores) {
+      let sum = 0;
+      for (let i = 0; i < tp.p.length; i++)
+        if (reachable(state, m, tp.from + i)) sum += tp.p[i]!;
+      if (sum <= 0) continue;
+      scale = pm / sum;
+    }
     for (let i = 0; i < tp.p.length; i++) {
-      const p = pm * tp.p[i]!;
+      if (checkScores && !reachable(state, m, tp.from + i)) continue;
+      const p = scale * tp.p[i]!;
       if (p < 1e-14) continue;
       const pushed: number[] = [];
       let lost = false;

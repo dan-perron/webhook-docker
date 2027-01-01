@@ -14,6 +14,7 @@ import {
 } from '../src/models/football.js';
 import { normalCdf } from '../src/models/stats.js';
 import type { FootballSituation } from '../src/gamestate/types.js';
+import { applyAnchor } from '../src/models/evaluate.js';
 import { PARAMS, prior, state } from './helpers/states.js';
 
 // Expected values below were computed independently in Python (math.erf and a
@@ -386,5 +387,115 @@ describe('doc test cases (bets 11-13, 2026-10-04)', () => {
       NFL
     );
     expect(win(j)).toBeCloseTo(0.536045, 5);
+  });
+});
+
+describe('live totals only end on reachable scores', () => {
+  const at = (
+    sport: 'nfl' | 'ncaaf' | 'nba',
+    homeScore: number,
+    awayScore: number,
+    over: Parameters<typeof state>[1] = {}
+  ) =>
+    state(sport, {
+      homeScore,
+      awayScore,
+      period: 3,
+      fractionRemaining: 0.3,
+      ...over,
+    });
+  const p = prior({ expectedTotal: 43.5 });
+  const total = (kind: 'over' | 'under', line: number) => ({
+    market: 'total' as const,
+    kind,
+    side: null,
+    line,
+  });
+  const ml = (side: 'home' | 'away') => ({
+    market: 'moneyline' as const,
+    kind: 'team' as const,
+    side,
+    line: null,
+  });
+  // No more scoring (or +1) from 42: normal mass below 43.5, with
+  // mean = 42 + 43.5 x 0.3 = 55.05 and sd = 14 x sqrt(0.3) (NFL: 13).
+  const stuck = (sigma: number) =>
+    normalCdf((43.5 - 55.05) / (sigma * Math.sqrt(0.3)));
+
+  it('21-28: under 43.5 is 0, over is 1', () => {
+    const s = at('ncaaf', 28, 21);
+    expect(footballProbability(s, p, total('under', 43.5), NCAAF).win).toBe(0);
+    expect(
+      footballProbability(s, p, total('over', 43.5), NCAAF).win
+    ).toBeCloseTo(1, 10);
+  });
+
+  it('21-21: under 43.5 needs a tie, so it is 0 (college, NFL playoffs)', () => {
+    const under = total('under', 43.5);
+    expect(footballProbability(at('ncaaf', 21, 21), p, under, NCAAF).win).toBe(
+      0
+    );
+    expect(
+      footballProbability(
+        at('nfl', 21, 21, { postseason: true }),
+        p,
+        under,
+        NFL
+      ).win
+    ).toBe(0);
+  });
+
+  it('21-21 in the NFL regular season: 5% of games stuck there tie', () => {
+    // 2/3 of the +1 mass joins "no more scoring"; the rest is a field goal.
+    const sd = 13 * Math.sqrt(0.3);
+    const none = normalCdf((42.5 - 55.05) / sd);
+    const one = stuck(13) - none;
+    expect(
+      footballProbability(at('nfl', 21, 21), p, total('under', 43.5), NFL).win
+    ).toBeCloseTo(0.05 * (none + (2 / 3) * one), 8);
+  });
+
+  it('+1 only counts with a try pending', () => {
+    // 22-20: a total of exactly 43 (push) takes a lone extra point.
+    const push = (conversionPending: boolean) =>
+      footballProbability(
+        at('ncaaf', 22, 20, { situation: sit({ conversionPending }) }),
+        p,
+        total('under', 43),
+        NCAAF
+      ).push;
+    expect(push(false)).toBe(0);
+    expect(push(true)).toBeGreaterThan(0);
+  });
+
+  it('basketball: points on the board stay, +1 is a free throw', () => {
+    const s = at('nba', 100, 98, { period: 4, fractionRemaining: 0.01 });
+    const b = prior({ expectedTotal: 220 });
+    const nba = PARAMS.nba;
+    expect(footballProbability(s, b, total('under', 197.5), nba).win).toBe(0);
+    expect(
+      footballProbability(s, b, total('over', 199), nba).push
+    ).toBeGreaterThan(0);
+  });
+
+  it('same-game joints drop scores that cannot happen', () => {
+    const sum = (sels: Parameters<typeof footballJoint>[2]) =>
+      footballJoint(at('ncaaf', 28, 21), p, sels, NCAAF).reduce(
+        (a, o) => a + o.p,
+        0
+      );
+    // Away has to add 8 to win, so the total is at least 57.
+    expect(sum([ml('away'), total('under', 56.5)])).toBe(0);
+    expect(sum([ml('away'), total('under', 60.5)])).toBeGreaterThan(0);
+    // An over already in changes nothing about the moneyline.
+    expect(sum([ml('away'), total('over', 43.5)])).toBeCloseTo(
+      sum([ml('away')]),
+      8
+    );
+  });
+
+  it('a market anchor cannot revive a decided leg', () => {
+    expect(applyAnchor({ win: 0, push: 0 }, 2, 0.5).win).toBe(0);
+    expect(applyAnchor({ win: 1, push: 0 }, -2, 0.5).win).toBe(1);
   });
 });

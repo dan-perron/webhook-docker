@@ -27,6 +27,7 @@ describe('ESPN football scoreboard', () => {
     expect(s.fractionRemaining).toBeCloseTo(68 / 3600, 10);
     expect(s.situation).toEqual({
       kind: 'football',
+      conversionPending: false,
       possession: 'away',
       down: 4,
       distance: 6,

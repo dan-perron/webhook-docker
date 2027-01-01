@@ -150,6 +150,8 @@ interface EspnSituation {
   possessionText?: string;
   downDistanceText?: string;
   lastPlay?: {
+    /** Points on the play: 6 = touchdown before its try, 1 = the kick. */
+    scoreValue?: number;
     probability?: {
       homeWinPercentage?: number;
       awayWinPercentage?: number;
@@ -367,6 +369,7 @@ function footballSituation(
     down: s.down != null && s.down >= 1 && s.down <= 4 ? s.down : null,
     distance: s.distance != null && s.distance > 0 ? s.distance : null,
     yardsToGoal,
+    conversionPending: s.lastPlay?.scoreValue === 6,
     text: s.downDistanceText ?? null,
   };
 }
