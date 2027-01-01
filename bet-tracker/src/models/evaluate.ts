@@ -239,6 +239,8 @@ export function applyAnchor(
   fractionRemaining: number
 ): Outcome {
   if (!shift || fractionRemaining <= 0) return o;
+  // Already decided by the score: no market price can move it.
+  if (o.win <= 0 || o.win + o.push >= 1) return o;
   const cond = sigmoid(
     logit(conditionalWin(o)) + shift * Math.min(1, fractionRemaining)
   );

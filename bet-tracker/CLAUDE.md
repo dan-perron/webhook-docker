@@ -132,6 +132,12 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
   A leading-words match is confident (0.9) unless the next word makes it
   another school (`QUALIFIERS`: State, Tech, (OH)...), then 0.8 = candidate
   only ("Georgia" vs Georgia State).
+- Live totals of margin sports (`liveTotalPmf` in `football.ts`) only cover
+  finals still reachable: never below the points on the board, no lone +1 in
+  football unless a try is pending (`conversionPending`, ESPN lastPlay
+  `scoreValue` 6), no tied final (NFL regular season keeps 5%). Same-game
+  joints also check each margin/total pair. A decided leg is exactly 0 or 1
+  (anchors skip it) but settles only at the final.
 - Player props (`market: 'player_prop'`; `src/models/props.ts`):
   `PROP_SPECS` per prop type (sport, selections, line, stat keys,
   dispersion, MLB role): NFL `anytime_td`, passing_yards,

@@ -16,6 +16,8 @@ export interface FootballSituation {
   distance: number | null;
   /** Yards from the possessing team to the opponent's goal line (1..99). */
   yardsToGoal: number | null;
+  /** A touchdown is on the board (6) and its conversion try is still to come. */
+  conversionPending?: boolean;
   /** Provider text, e.g. "4th & 6 at UCF 29". */
   text: string | null;
 }
