@@ -13,6 +13,7 @@ import {
   type PlayerStatLine,
   type FirstFieldGoal,
   type PlayerStats,
+  type RosterPlayer,
   type TeamShooting,
   type PregameLines,
   type ProviderEvent,
@@ -827,9 +828,11 @@ export function parsePlayerStats(
       const category = cat.type ?? cat.name;
       const keys = cat.keys ?? [];
       for (const a of cat.athletes ?? []) {
-        const name = a.athlete?.displayName;
-        if (!name) continue;
-        const k = `${team}|${name}`;
+        const name = a.athlete?.displayName?.trim();
+        // College boxes have a " Team" row (kneel-downs, bad snaps).
+        if (!name || name === 'Team') continue;
+        // By id: two teammates can share a name.
+        const k = `${team}|${a.athlete?.id ?? name}`;
         const line: PlayerStatLine = byName.get(k) ?? {
           name,
           team,
@@ -874,6 +877,21 @@ export function parsePlayerStats(
     ...(firstFgs.length ? { firstFieldGoals: firstFgs } : {}),
     fetchedAt,
   };
+}
+
+/** One scoreboard request. */
+interface BoardRef {
+  sport: Sport;
+  league: string;
+  date: string;
+}
+
+interface EspnRosterAthlete {
+  id?: string;
+  displayName?: string;
+}
+interface EspnRoster {
+  athletes?: (EspnRosterAthlete & { items?: EspnRosterAthlete[] })[];
 }
 
 /** The parts of ESPN's team statistics response shooting reads. */
@@ -1032,6 +1050,19 @@ export class EspnProvider implements GameStateProvider {
       }));
   }
 
+  /** A team's full roster (grouped by position, or flat for the NBA). */
+  async fetchRoster(sport: Sport, teamId: string): Promise<RosterPlayer[]> {
+    if (sport === 'soccer') return [];
+    const body = (await this.fetcher(
+      `${BASE}/${PATHS[sport].path}/teams/${teamId}/roster`
+    )) as EspnRoster;
+    return (body.athletes ?? [])
+      .flatMap((g) => g.items ?? [g])
+      .flatMap((a) =>
+        a.id && a.displayName ? [{ id: a.id, name: a.displayName }] : []
+      );
+  }
+
   /** A team's season shooting totals (team statistics); null if none. */
   async fetchTeamShooting(
     sport: Sport,
@@ -1059,10 +1090,14 @@ export class EspnProvider implements GameStateProvider {
 
   async listEvents(sport: Sport, date: string): Promise<ProviderEvent[]> {
     // ESPN buckets scoreboards by US Eastern date; a late local game can sit
-    // on the next day's board, so read both and filter by local date.
+    // on the next day's board, so read both and filter by local date. A
+    // college game moved back a day can stay on its old board (2027 Rose
+    // Bowl: played Jan 2, listed on Jan 1).
+    const dates = [date, addDays(date, 1)];
+    if (sport === 'ncaaf') dates.push(addDays(date, -1));
     const found = new Map<string, ProviderEvent>();
     for (const league of this.leagues(sport)) {
-      for (const d of [date, addDays(date, 1)]) {
+      for (const d of dates) {
         const board = (await this.fetcher(
           this.url(sport, league, d)
         )) as EspnScoreboard;
@@ -1138,10 +1173,7 @@ export class EspnProvider implements GameStateProvider {
 
   async getStates(refs: EventRef[]): Promise<Map<string, GameState>> {
     // One scoreboard request per (sport, league, Eastern date).
-    const groups = new Map<
-      string,
-      { sport: Sport; league: string; date: string }
-    >();
+    const groups = new Map<string, BoardRef>();
     for (const r of refs) {
       const league = r.league ?? this.leagues(r.sport)[0]!;
       const date = localDate(r.startTime, 'America/New_York');
@@ -1153,7 +1185,27 @@ export class EspnProvider implements GameStateProvider {
     }
     const wanted = new Set(refs.map((r) => r.id));
     const states = new Map<string, GameState>();
-    for (const g of groups.values()) {
+    await this.readBoards([...groups.values()], wanted, states);
+    // Not on its own date's board: a game moved back a day can stay on its
+    // old one (see listEvents).
+    const moved = new Map<string, BoardRef>();
+    for (const r of refs) {
+      if (r.sport !== 'ncaaf' || states.has(r.id)) continue;
+      const league = r.league ?? this.leagues(r.sport)[0]!;
+      const date = addDays(localDate(r.startTime, 'America/New_York'), -1);
+      moved.set(`${league}|${date}`, { sport: r.sport, league, date });
+    }
+    await this.readBoards([...moved.values()], wanted, states);
+    return states;
+  }
+
+  /** Add the wanted events' states from these scoreboards. */
+  private async readBoards(
+    boards: BoardRef[],
+    wanted: Set<string>,
+    states: Map<string, GameState>
+  ): Promise<void> {
+    for (const g of boards) {
       const board = (await this.fetcher(
         this.url(g.sport, g.league, g.date)
       )) as EspnScoreboard;
@@ -1170,6 +1222,5 @@ export class EspnProvider implements GameStateProvider {
       }
       for (const s of parsed) states.set(s.eventId, s);
     }
-    return states;
   }
 }

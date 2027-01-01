@@ -223,6 +223,16 @@ const config = {
         receptions: 2.4,
       },
     },
+    // College: the same measure and cutoffs over 939 FBS games in 2026 (113
+    // passers, 186 rushers, 211 yardage receivers, 145 for receptions).
+    ncaaf: {
+      sd: {
+        passing_yards: 79,
+        rushing_yards: 45,
+        receiving_yards: 39,
+        receptions: 2.5,
+      },
+    },
     // NBA live props: minutes assumed before a player has any, and the
     // weight (in games) of the pregame rate against his pace so far.
     nba: { expectedMinutes: 32, priorWeight: 0.5 },

@@ -1,0 +1,168 @@
+{
+ "events": [
+  {
+   "id": "401874342",
+   "uid": "s:20~l:23~e:401874342",
+   "date": "2027-01-01T21:00Z",
+   "name": "BYU Cougars at Georgia Bulldogs",
+   "shortName": "BYU VS UGA",
+   "season": {
+    "year": 2026,
+    "type": 3,
+    "slug": "post-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0:00",
+    "period": 0,
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Fri, January 1st at 4:00 PM EST",
+     "shortDetail": "1/1 - 4:00 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401874342",
+     "date": "2027-01-01T21:00Z",
+     "startDate": "2027-01-01T21:00Z",
+     "neutralSite": true,
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Fri, January 1st at 4:00 PM EST",
+       "shortDetail": "1/1 - 4:00 PM EST"
+      }
+     },
+     "notes": [
+      {
+       "type": "event",
+       "headline": "College Football Playoff Quarterfinal at the Chick-fil-A Peach Bowl"
+      }
+     ],
+     "competitors": [
+      {
+       "id": "61",
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "61",
+        "location": "Georgia",
+        "name": "Bulldogs",
+        "abbreviation": "UGA",
+        "displayName": "Georgia Bulldogs",
+        "shortDisplayName": "Georgia"
+       }
+      },
+      {
+       "id": "252",
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "252",
+        "location": "BYU",
+        "name": "Cougars",
+        "abbreviation": "BYU",
+        "displayName": "BYU Cougars",
+        "shortDisplayName": "BYU"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401874321",
+   "uid": "s:20~l:23~e:401874321",
+   "date": "2027-01-02T21:00Z",
+   "name": "Texas Longhorns at Wake Forest Demon Deacons",
+   "shortName": "TEX VS WAKE",
+   "season": {
+    "year": 2026,
+    "type": 3,
+    "slug": "post-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0:00",
+    "period": 0,
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Sat, January 2nd at 4:00 PM EST",
+     "shortDetail": "1/2 - 4:00 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401874321",
+     "date": "2027-01-02T21:00Z",
+     "startDate": "2027-01-02T21:00Z",
+     "neutralSite": true,
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Sat, January 2nd at 4:00 PM EST",
+       "shortDetail": "1/2 - 4:00 PM EST"
+      }
+     },
+     "notes": [
+      {
+       "type": "event",
+       "headline": "College Football Playoff Quarterfinal at the Rose Bowl Game Pres. by Prudential"
+      }
+     ],
+     "competitors": [
+      {
+       "id": "154",
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "154",
+        "location": "Wake Forest",
+        "name": "Demon Deacons",
+        "abbreviation": "WAKE",
+        "displayName": "Wake Forest Demon Deacons",
+        "shortDisplayName": "Wake Forest"
+       }
+      },
+      {
+       "id": "251",
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "251",
+        "location": "Texas",
+        "name": "Longhorns",
+        "abbreviation": "TEX",
+        "displayName": "Texas Longhorns",
+        "shortDisplayName": "Texas"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

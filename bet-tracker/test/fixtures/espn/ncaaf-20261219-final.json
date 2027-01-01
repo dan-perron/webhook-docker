@@ -1,0 +1,258 @@
+{
+ "events": [
+  {
+   "id": "401874297",
+   "uid": "s:20~l:23~e:401874297",
+   "date": "2026-12-19T20:30Z",
+   "name": "Boise State Broncos at Texas Longhorns",
+   "shortName": "BOIS @ TEX",
+   "season": {
+    "year": 2026,
+    "type": 3,
+    "slug": "post-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0:00",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401874297",
+     "date": "2026-12-19T20:30Z",
+     "startDate": "2026-12-19T20:30Z",
+     "neutralSite": false,
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "notes": [
+      {
+       "type": "event",
+       "headline": "College Football Playoff First Round Game"
+      }
+     ],
+     "competitors": [
+      {
+       "id": "251",
+       "homeAway": "home",
+       "winner": true,
+       "score": "44",
+       "team": {
+        "id": "251",
+        "location": "Texas",
+        "name": "Longhorns",
+        "abbreviation": "TEX",
+        "displayName": "Texas Longhorns",
+        "shortDisplayName": "Texas"
+       }
+      },
+      {
+       "id": "68",
+       "homeAway": "away",
+       "winner": false,
+       "score": "18",
+       "team": {
+        "id": "68",
+        "location": "Boise State",
+        "name": "Broncos",
+        "abbreviation": "BOIS",
+        "displayName": "Boise State Broncos",
+        "shortDisplayName": "Boise St"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401874296",
+   "uid": "s:20~l:23~e:401874296",
+   "date": "2026-12-19T17:00Z",
+   "name": "Iowa Hawkeyes at Tennessee Volunteers",
+   "shortName": "IOWA @ TENN",
+   "season": {
+    "year": 2026,
+    "type": 3,
+    "slug": "post-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0:00",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401874296",
+     "date": "2026-12-19T17:00Z",
+     "startDate": "2026-12-19T17:00Z",
+     "neutralSite": false,
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "notes": [
+      {
+       "type": "event",
+       "headline": "College Football Playoff First Round Game"
+      }
+     ],
+     "competitors": [
+      {
+       "id": "2633",
+       "homeAway": "home",
+       "winner": false,
+       "score": "24",
+       "team": {
+        "id": "2633",
+        "location": "Tennessee",
+        "name": "Volunteers",
+        "abbreviation": "TENN",
+        "displayName": "Tennessee Volunteers",
+        "shortDisplayName": "Tennessee"
+       }
+      },
+      {
+       "id": "2294",
+       "homeAway": "away",
+       "winner": true,
+       "score": "25",
+       "team": {
+        "id": "2294",
+        "location": "Iowa",
+        "name": "Hawkeyes",
+        "abbreviation": "IOWA",
+        "displayName": "Iowa Hawkeyes",
+        "shortDisplayName": "Iowa"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401874298",
+   "uid": "s:20~l:23~e:401874298",
+   "date": "2026-12-20T00:30Z",
+   "name": "Texas Tech Red Raiders at Miami Hurricanes",
+   "shortName": "TTU @ MIA",
+   "season": {
+    "year": 2026,
+    "type": 3,
+    "slug": "post-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0:00",
+    "period": 6,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final/2OT",
+     "shortDetail": "Final/2OT",
+     "altDetail": "2OT"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401874298",
+     "date": "2026-12-20T00:30Z",
+     "startDate": "2026-12-20T00:30Z",
+     "neutralSite": false,
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 6,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final/2OT",
+       "shortDetail": "Final/2OT",
+       "altDetail": "2OT"
+      }
+     },
+     "notes": [
+      {
+       "type": "event",
+       "headline": "College Football Playoff First Round Game"
+      }
+     ],
+     "competitors": [
+      {
+       "id": "2390",
+       "homeAway": "home",
+       "winner": true,
+       "score": "35",
+       "team": {
+        "id": "2390",
+        "location": "Miami",
+        "name": "Hurricanes",
+        "abbreviation": "MIA",
+        "displayName": "Miami Hurricanes",
+        "shortDisplayName": "Miami"
+       }
+      },
+      {
+       "id": "2641",
+       "homeAway": "away",
+       "winner": false,
+       "score": "33",
+       "team": {
+        "id": "2641",
+        "location": "Texas Tech",
+        "name": "Red Raiders",
+        "abbreviation": "TTU",
+        "displayName": "Texas Tech Red Raiders",
+        "shortDisplayName": "Texas Tech"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

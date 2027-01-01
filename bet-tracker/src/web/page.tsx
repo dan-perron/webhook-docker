@@ -546,8 +546,9 @@ export function BetCard({
       </div>
       {b.pickem?.needsSettling ? (
         <div class="note pick-alert" role="status">
-          Pick6 drops a pick here and lowers the payout: settle this entry by
-          hand. P(win) covers the other picks; the payout shown is too high.
+          A pick here has no result: Pick6 dropped it and lowers the payout, or
+          its player is unclear. Fix the name or settle this entry by hand.
+          P(win) covers the other picks; the payout shown may be too high.
         </div>
       ) : null}
       {hedgeable(b) ? (

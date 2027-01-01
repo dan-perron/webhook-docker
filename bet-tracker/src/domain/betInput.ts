@@ -95,8 +95,10 @@ export const legInputSchema = z
       if (!leg.prop)
         return issue('player_prop needs prop {type, player, team}');
       const spec = PROP_SPECS[leg.prop.type];
-      if (spec.sport !== leg.sport)
-        issue(`${leg.prop.type} is for ${spec.sport} only (got ${leg.sport})`);
+      if (!(spec.sports as readonly string[]).includes(leg.sport))
+        issue(
+          `${leg.prop.type} is for ${spec.sports.join(', ')} only (got ${leg.sport})`
+        );
       if (!leg.participants.includes(leg.prop.team))
         issue(`prop.team "${leg.prop.team}" is not one of participants`);
       if (!spec.selections.includes(kind))
@@ -261,8 +263,8 @@ export const pickInputSchema = pickObject
     const issue = (message: string) =>
       ctx.addIssue({ code: 'custom', message });
     const spec = PROP_SPECS[p.stat];
-    if (spec.sport !== p.sport)
-      issue(`${p.stat} is for ${spec.sport} only (got ${p.sport})`);
+    if (!spec.sports.includes(p.sport))
+      issue(`${p.stat} is for ${spec.sports.join(', ')} only (got ${p.sport})`);
     if (!p.participants.includes(p.team))
       issue(`team "${p.team}" is not one of participants`);
     if (p.stat === 'anytime_td' && p.line !== 0.5)

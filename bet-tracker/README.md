@@ -104,7 +104,7 @@ expanded analysis from crowding the everyday score-tracking experience.
    - **Soccer:** Poisson goals over the minutes left (incl. stoppage) with the
      Dixon–Coles low-score correction, fitted to home/draw/away and the total.
    - **UFC:** the prior until the fight is final.
-   - **Player props** (NFL anytime TD; NBA points, rebounds, assists, threes,
+   - **Player props** (NFL and NCAAF anytime TD, yardage, receptions; NBA points, rebounds, assists, threes,
      PRA; MLB home runs / to hit a HR, total bases, hits, pitcher strikeouts,
      pitcher outs): the entered price de-vigged with an assumed prop hold,
      then live from the ESPN box score. Over/unders: the stat so far plus a

@@ -1,0 +1,1451 @@
+{
+ "header": {
+  "competitions": [
+   {
+    "id": "401874298",
+    "date": "2026-12-20T00:30Z",
+    "status": {
+     "type": {
+      "id": "3",
+      "name": "STATUS_FINAL",
+      "state": "post",
+      "completed": true,
+      "description": "Final",
+      "detail": "Final/2OT",
+      "shortDetail": "Final/2OT",
+      "altDetail": "2OT"
+     }
+    },
+    "competitors": [
+     {
+      "id": "2390",
+      "homeAway": "home",
+      "winner": true,
+      "score": "35",
+      "team": {
+       "id": "2390",
+       "location": "Miami",
+       "name": "Hurricanes",
+       "abbreviation": "MIA",
+       "displayName": "Miami Hurricanes"
+      }
+     },
+     {
+      "id": "2641",
+      "homeAway": "away",
+      "winner": false,
+      "score": "33",
+      "team": {
+       "id": "2641",
+       "location": "Texas Tech",
+       "name": "Red Raiders",
+       "abbreviation": "TTU",
+       "displayName": "Texas Tech Red Raiders"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "boxscore": {
+  "players": [
+   {
+    "team": {
+     "id": "2641",
+     "displayName": "Texas Tech Red Raiders"
+    },
+    "statistics": [
+     {
+      "name": "passing",
+      "keys": [
+       "completions/passingAttempts",
+       "passingYards",
+       "yardsPerPassAttempt",
+       "passingTouchdowns",
+       "interceptions",
+       "adjQBR"
+      ],
+      "labels": [
+       "C/ATT",
+       "YDS",
+       "AVG",
+       "TD",
+       "INT",
+       "QBR"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "4773919",
+         "displayName": "Thomas Castellanos"
+        },
+        "stats": [
+         "18/36",
+         "240",
+         "6.7",
+         "3",
+         "2",
+         "69.5"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "rushing",
+      "keys": [
+       "rushingAttempts",
+       "rushingYards",
+       "yardsPerRushAttempt",
+       "rushingTouchdowns",
+       "longRushing"
+      ],
+      "labels": [
+       "CAR",
+       "YDS",
+       "AVG",
+       "TD",
+       "LONG"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "4773919",
+         "displayName": "Thomas Castellanos"
+        },
+        "stats": [
+         "19",
+         "69",
+         "3.6",
+         "1",
+         "38"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5193580",
+         "displayName": "Cameron Dickey"
+        },
+        "stats": [
+         "13",
+         "69",
+         "5.3",
+         "0",
+         "19"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5086393",
+         "displayName": "J'Koby Williams"
+        },
+        "stats": [
+         "5",
+         "30",
+         "6.0",
+         "0",
+         "24"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "-7627",
+         "displayName": " Team"
+        },
+        "stats": [
+         "1",
+         "-3",
+         "-3.0",
+         "0",
+         "0"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "receiving",
+      "keys": [
+       "receptions",
+       "receivingYards",
+       "yardsPerReception",
+       "receivingTouchdowns",
+       "longReception"
+      ],
+      "labels": [
+       "REC",
+       "YDS",
+       "AVG",
+       "TD",
+       "LONG"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "4923295",
+         "displayName": "Kenny Johnson"
+        },
+        "stats": [
+         "7",
+         "105",
+         "15.0",
+         "0",
+         "26"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079492",
+         "displayName": "Micah Hudson"
+        },
+        "stats": [
+         "3",
+         "56",
+         "18.7",
+         "1",
+         "33"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4867887",
+         "displayName": "Terrance Carter Jr."
+        },
+        "stats": [
+         "4",
+         "50",
+         "12.5",
+         "2",
+         "17"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4916941",
+         "displayName": "Coy Eakin"
+        },
+        "stats": [
+         "2",
+         "24",
+         "12.0",
+         "0",
+         "17"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5193580",
+         "displayName": "Cameron Dickey"
+        },
+        "stats": [
+         "1",
+         "7",
+         "7.0",
+         "0",
+         "7"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5086393",
+         "displayName": "J'Koby Williams"
+        },
+        "stats": [
+         "1",
+         "-2",
+         "-2.0",
+         "0",
+         "0"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "defensive",
+      "keys": [
+       "totalTackles",
+       "soloTackles",
+       "sacks",
+       "tacklesForLoss",
+       "passesDefended",
+       "hurries",
+       "defensiveTouchdowns"
+      ],
+      "labels": [
+       "TOT",
+       "SOLO",
+       "SACKS",
+       "TFL",
+       "PD",
+       "QB HUR",
+       "TD"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5084891",
+         "displayName": "Austin Romaine"
+        },
+        "stats": [
+         "14",
+         "7",
+         "0",
+         "0",
+         "1",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4870867",
+         "displayName": "Brenden Jordan"
+        },
+        "stats": [
+         "8",
+         "2",
+         "0",
+         "0",
+         "1",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4908551",
+         "displayName": "John Curry"
+        },
+        "stats": [
+         "7",
+         "4",
+         "1",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4833626",
+         "displayName": "Ben Roberts"
+        },
+        "stats": [
+         "6",
+         "4",
+         "0",
+         "0",
+         "2",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5075540",
+         "displayName": "Brice Pollock"
+        },
+        "stats": [
+         "6",
+         "4",
+         "0",
+         "0",
+         "1",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5110451",
+         "displayName": "Peyton Morgan"
+        },
+        "stats": [
+         "5",
+         "5",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4702828",
+         "displayName": "A.J. Holmes Jr."
+        },
+        "stats": [
+         "5",
+         "2",
+         "1",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5280093",
+         "displayName": "LaDamion Guyton"
+        },
+        "stats": [
+         "4",
+         "3",
+         "0.5",
+         "0.5",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5088887",
+         "displayName": "Amier Boyd"
+        },
+        "stats": [
+         "3",
+         "3",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5219124",
+         "displayName": "Bryce Butler"
+        },
+        "stats": [
+         "3",
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4940237",
+         "displayName": "Jamond Mathis"
+        },
+        "stats": [
+         "2",
+         "2",
+         "1",
+         "2",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4819260",
+         "displayName": "Adam Trick"
+        },
+        "stats": [
+         "2",
+         "2",
+         "0",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4918424",
+         "displayName": "Jayden Cofield"
+        },
+        "stats": [
+         "2",
+         "2",
+         "0",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5147221",
+         "displayName": "Malik Esquerra"
+        },
+        "stats": [
+         "2",
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4898201",
+         "displayName": "Trey White"
+        },
+        "stats": [
+         "2",
+         "1",
+         "1",
+         "1",
+         "1",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5085390",
+         "displayName": "Davin Martin"
+        },
+        "stats": [
+         "2",
+         "1",
+         "0",
+         "0",
+         "2",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5086180",
+         "displayName": "Mateen Ibirogba"
+        },
+        "stats": [
+         "2",
+         "1",
+         "0.5",
+         "0.5",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4867887",
+         "displayName": "Terrance Carter Jr."
+        },
+        "stats": [
+         "1",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5147234",
+         "displayName": "Oliver Miles III"
+        },
+        "stats": [
+         "1",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5081987",
+         "displayName": "Wesley Smith"
+        },
+        "stats": [
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5195456",
+         "displayName": "Brock Golwas"
+        },
+        "stats": [
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5273552",
+         "displayName": "Cord Nolan"
+        },
+        "stats": [
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5295191",
+         "displayName": "Julien Laventure"
+        },
+        "stats": [
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "team": {
+     "id": "2390",
+     "displayName": "Miami Hurricanes"
+    },
+    "statistics": [
+     {
+      "name": "passing",
+      "keys": [
+       "completions/passingAttempts",
+       "passingYards",
+       "yardsPerPassAttempt",
+       "passingTouchdowns",
+       "interceptions",
+       "adjQBR"
+      ],
+      "labels": [
+       "C/ATT",
+       "YDS",
+       "AVG",
+       "TD",
+       "INT",
+       "QBR"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5121169",
+         "displayName": "Darian Mensah"
+        },
+        "stats": [
+         "41/52",
+         "360",
+         "6.9",
+         "2",
+         "0",
+         "74.8"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "-6626",
+         "displayName": " Team"
+        },
+        "stats": [
+         "0/2",
+         "0",
+         "0.0",
+         "0",
+         "0",
+         "--"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5159175",
+         "displayName": "Malachi Toney"
+        },
+        "stats": [
+         "0/1",
+         "0",
+         "0.0",
+         "0",
+         "0",
+         "--"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "rushing",
+      "keys": [
+       "rushingAttempts",
+       "rushingYards",
+       "yardsPerRushAttempt",
+       "rushingTouchdowns",
+       "longRushing"
+      ],
+      "labels": [
+       "CAR",
+       "YDS",
+       "AVG",
+       "TD",
+       "LONG"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "4870736",
+         "displayName": "Mark Fletcher Jr."
+        },
+        "stats": [
+         "12",
+         "28",
+         "2.3",
+         "1",
+         "11"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5160496",
+         "displayName": "Javian Mallory"
+        },
+        "stats": [
+         "7",
+         "15",
+         "2.1",
+         "0",
+         "4"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5159175",
+         "displayName": "Malachi Toney"
+        },
+        "stats": [
+         "1",
+         "-1",
+         "-1.0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5121169",
+         "displayName": "Darian Mensah"
+        },
+        "stats": [
+         "13",
+         "-14",
+         "-1.1",
+         "1",
+         "9"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "receiving",
+      "keys": [
+       "receptions",
+       "receivingYards",
+       "yardsPerReception",
+       "receivingTouchdowns",
+       "longReception"
+      ],
+      "labels": [
+       "REC",
+       "YDS",
+       "AVG",
+       "TD",
+       "LONG"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5159175",
+         "displayName": "Malachi Toney"
+        },
+        "stats": [
+         "12",
+         "90",
+         "7.5",
+         "0",
+         "13"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4870736",
+         "displayName": "Mark Fletcher Jr."
+        },
+        "stats": [
+         "7",
+         "58",
+         "8.3",
+         "0",
+         "17"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5160496",
+         "displayName": "Javian Mallory"
+        },
+        "stats": [
+         "4",
+         "56",
+         "14.0",
+         "0",
+         "26"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4870842",
+         "displayName": "Vandrevius Jacobs"
+        },
+        "stats": [
+         "4",
+         "55",
+         "13.8",
+         "0",
+         "23"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4804878",
+         "displayName": "Cooper Barkate"
+        },
+        "stats": [
+         "6",
+         "45",
+         "7.5",
+         "1",
+         "12"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079503",
+         "displayName": "Elija Lofton"
+        },
+        "stats": [
+         "6",
+         "42",
+         "7.0",
+         "1",
+         "12"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5245125",
+         "displayName": "Israel Briggs"
+        },
+        "stats": [
+         "1",
+         "9",
+         "9.0",
+         "0",
+         "9"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079591",
+         "displayName": "Jordan Lyle"
+        },
+        "stats": [
+         "1",
+         "5",
+         "5.0",
+         "0",
+         "5"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "defensive",
+      "keys": [
+       "totalTackles",
+       "soloTackles",
+       "sacks",
+       "tacklesForLoss",
+       "passesDefended",
+       "hurries",
+       "defensiveTouchdowns"
+      ],
+      "labels": [
+       "TOT",
+       "SOLO",
+       "SACKS",
+       "TFL",
+       "PD",
+       "QB HUR",
+       "TD"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5126999",
+         "displayName": "Marquise Lightfoot"
+        },
+        "stats": [
+         "9",
+         "6",
+         "2",
+         "3",
+         "1",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4682490",
+         "displayName": "Chase Smith"
+        },
+        "stats": [
+         "8",
+         "5",
+         "1",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5298737",
+         "displayName": "Bryce Fitzgerald"
+        },
+        "stats": [
+         "5",
+         "5",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5141370",
+         "displayName": "Armondo Blount"
+        },
+        "stats": [
+         "4",
+         "3",
+         "1",
+         "2",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5196025",
+         "displayName": "Omar Thornton"
+        },
+        "stats": [
+         "4",
+         "3",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4430604",
+         "displayName": "Mohamed Toure"
+        },
+        "stats": [
+         "3",
+         "2",
+         "0",
+         "1",
+         "0",
+         "1",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5141368",
+         "displayName": "Ja'Boree Antoine"
+        },
+        "stats": [
+         "3",
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5150903",
+         "displayName": "Zechariah Poyser"
+        },
+        "stats": [
+         "3",
+         "2",
+         "0",
+         "0",
+         "0",
+         "2",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5142262",
+         "displayName": "Dylan Day"
+        },
+        "stats": [
+         "2",
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079678",
+         "displayName": "Justin Scott"
+        },
+        "stats": [
+         "2",
+         "1",
+         "1",
+         "1",
+         "1",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5127735",
+         "displayName": "Xavier Lucas"
+        },
+        "stats": [
+         "2",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5141569",
+         "displayName": "Ezekiel Marcelin Jr."
+        },
+        "stats": [
+         "2",
+         "1",
+         "0",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5259295",
+         "displayName": "JJ Dunnigan"
+        },
+        "stats": [
+         "2",
+         "1",
+         "0",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5214513",
+         "displayName": "Herbert Scroggins III"
+        },
+        "stats": [
+         "1",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5236220",
+         "displayName": "Kellen Wiley Jr."
+        },
+        "stats": [
+         "1",
+         "1",
+         "0",
+         "0",
+         "0",
+         "1",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4916996",
+         "displayName": "Ahmad Moten Sr."
+        },
+        "stats": [
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "scoringPlays": [
+  {
+   "type": {
+    "id": "68",
+    "text": "Rushing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Mark Fletcher Jr. 1 Yd Run (Jake Weinberg Kick)",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 606.0,
+    "displayValue": "10:06"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "2390",
+    "displayName": "Miami Hurricanes"
+   }
+  },
+  {
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "text": "Stone Harrington 32 Yd Field Goal  ",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 348.0,
+    "displayValue": "5:48"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "team": {
+    "id": "2641",
+    "displayName": "Texas Tech Red Raiders"
+   }
+  },
+  {
+   "type": {
+    "id": "68",
+    "text": "Rushing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Darian Mensah 2 Yd Run (Jake Weinberg Kick)",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 35.0,
+    "displayValue": "0:35"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "2390",
+    "displayName": "Miami Hurricanes"
+   }
+  },
+  {
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Micah Hudson 2 Yd pass from Thomas Castellanos (Stone Harrington Kick)",
+   "period": {
+    "number": 3
+   },
+   "clock": {
+    "value": 344.0,
+    "displayValue": "5:44"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "2641",
+    "displayName": "Texas Tech Red Raiders"
+   }
+  },
+  {
+   "type": {
+    "id": "68",
+    "text": "Rushing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Thomas Castellanos 38 Yd Run (Stone Harrington Kick)",
+   "period": {
+    "number": 3
+   },
+   "clock": {
+    "value": 170.0,
+    "displayValue": "2:50"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "2641",
+    "displayName": "Texas Tech Red Raiders"
+   }
+  },
+  {
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "text": "Jake Weinberg 31 Yd Field Goal  ",
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "value": 383.0,
+    "displayValue": "6:23"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "team": {
+    "id": "2390",
+    "displayName": "Miami Hurricanes"
+   }
+  },
+  {
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "text": "Stone Harrington 44 Yd Field Goal  ",
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "value": 138.0,
+    "displayValue": "2:18"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "team": {
+    "id": "2641",
+    "displayName": "Texas Tech Red Raiders"
+   }
+  },
+  {
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "text": "Jake Weinberg 34 Yd Field Goal  ",
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "value": 6.0,
+    "displayValue": "0:06"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "team": {
+    "id": "2390",
+    "displayName": "Miami Hurricanes"
+   }
+  },
+  {
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Terrance Carter Jr. 12 Yd pass from Thomas Castellanos (Stone Harrington Kick)",
+   "period": {
+    "number": 5
+   },
+   "clock": {
+    "value": 0.0,
+    "displayValue": "0:00"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "2641",
+    "displayName": "Texas Tech Red Raiders"
+   }
+  },
+  {
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Elija Lofton 7 Yd pass from Darian Mensah (Jake Weinberg Kick)",
+   "period": {
+    "number": 5
+   },
+   "clock": {
+    "value": 0.0,
+    "displayValue": "0:00"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "2390",
+    "displayName": "Miami Hurricanes"
+   }
+  },
+  {
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Cooper Barkate 3 Yd pass from Darian Mensah (Darian Mensah Pass to Malachi Toney for Two-Point Conversion)",
+   "period": {
+    "number": 6
+   },
+   "clock": {
+    "value": 0.0,
+    "displayValue": "0:00"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "2390",
+    "displayName": "Miami Hurricanes"
+   }
+  },
+  {
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Terrance Carter Jr. 9 Yd pass from Thomas Castellanos (Two-Point Pass Conversion Failed)",
+   "period": {
+    "number": 6
+   },
+   "clock": {
+    "value": 0.0,
+    "displayValue": "0:00"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "2641",
+    "displayName": "Texas Tech Red Raiders"
+   }
+  }
+ ]
+}

@@ -39,6 +39,9 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
   real one by hand: say so, and list each edit, in the test's header comment
   (e.g. `test/orientation.test.ts`: the -live and -pre-duke-home files).
   `bin/dev node scripts/live-smoke.mjs` (after a build) checks the real APIs.
+- A college game moved back a day can stay on its old ESPN scoreboard (2027
+  Rose Bowl: played Jan 2, listed Jan 1), so ncaaf listing and polling also
+  read the previous day's board.
 - Event matching never guesses: anything but exactly one confident event is
   stored as candidates on the leg and needs `confirmLegMatch`.
 - Home/away orientation (`src/tracker/orientation.ts`): a leg's `side` is
@@ -140,7 +143,7 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
   (anchors skip it) but settles only at the final.
 - Player props (`market: 'player_prop'`; `src/models/props.ts`):
   `PROP_SPECS` per prop type (sport, selections, line, stat keys,
-  dispersion, MLB role): NFL `anytime_td`, passing_yards,
+  dispersion, MLB role): NFL and NCAAF `anytime_td`, passing_yards,
   rushing_yards, receiving_yards, receptions; NBA points, rebounds, assists,
   threes, pra; MLB home_runs (yes = over 0.5, "to hit a HR"), total_bases,
   hits, pitcher_strikeouts, pitcher_outs. Leg columns `prop_type`/
@@ -177,6 +180,17 @@ Migrations in `drizzle/` are checked in and applied on startup by `openDb`.
   the final and a stat back under the line is priced normally again; negative
   yardage isn't floored at 0. Any live over/under past its line carries the
   note "over the line, settles at final" (`overLineNote`).
+- College football props (sport `ncaaf`, same types and models as the NFL):
+  SDs in `props.ncaaf.sd`. Overtime has no clock, so `gameLeft` counts
+  possessions in OT1 and OT2 (5% of a game's yards, 19% of its TDs each) and
+  nothing from OT3 (two-point tries). NFL overtime still reads as no time left.
+- Player names (`findPlayer`, every sport): within the leg's team, the same
+  name ignoring punctuation and suffix, else initial + last name. For an
+  initial the Tracker also fetches the team's roster once
+  (`PlayerStats.rosters`). Two possible players are never guessed between: the
+  leg holds its pregame P, then at the final is `prop_unverified` with the
+  names in its note; `update_leg` `player` fixes it. Box scores of games over
+  a day old are still fetched (hourly until final) for late entries.
 - Pick6 entries (`betType: 'pickem'`; `src/domain/pickem.ts`): 2-8 More/Less
   picks stored as `player_prop` legs (over = More, under = Less) with
   `pregame_p` (as entered, never de-vigged), `multiplier` (shown only) and

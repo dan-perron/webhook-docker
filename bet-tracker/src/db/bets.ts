@@ -532,6 +532,8 @@ export function removeBet(db: DbOrTx, id: number): boolean {
 export interface LegUpdate {
   price?: number;
   line?: number | null;
+  /** Player props and Pick6 picks: the player's name as the box score has it. */
+  player?: string;
   selection?: { kind: LegRow['selectionKind']; team?: string };
   /** The price when recommended (American); null clears. */
   recommendedPrice?: number | null;
@@ -568,8 +570,10 @@ export function updateLeg(db: DbOrTx, legId: number, u: LegUpdate): LegRow {
   if (leg.pregameP != null) return updatePick(db, leg, u);
   if (u.pregameP != null || u.multiplier != null || u.gimme != null)
     throw new Error('pregameP, multiplier and gimme are for pickem picks');
-  if (leg.market === 'future') return updateFutureLeg(db, leg, u);
   const isProp = leg.market === 'player_prop';
+  if (u.player != null && !isProp)
+    throw new Error('player is for player props and pickem picks');
+  if (leg.market === 'future') return updateFutureLeg(db, leg, u);
   const selection = u.selection
     ? // A prop's selectionTeam is the player's team, not a pick.
       isProp
@@ -588,7 +592,7 @@ export function updateLeg(db: DbOrTx, legId: number, u: LegUpdate): LegRow {
       ? {
           prop: {
             type: leg.propType,
-            player: leg.playerName,
+            player: u.player ?? leg.playerName,
             team: leg.selectionTeam,
           },
         }
@@ -627,6 +631,7 @@ export function updateLeg(db: DbOrTx, legId: number, u: LegUpdate): LegRow {
   }
   const marketChanged =
     selectionChanged ||
+    (parsed.prop?.player ?? null) !== leg.playerName ||
     side !== leg.side ||
     parsed.line !== (leg.line ?? undefined);
   return db.transaction((tx) => {
@@ -636,6 +641,7 @@ export function updateLeg(db: DbOrTx, legId: number, u: LegUpdate): LegRow {
         priceAmerican: parsed.price,
         recommendedPrice: parsed.recommendedPrice ?? null,
         line: parsed.line ?? null,
+        playerName: parsed.prop?.player ?? null,
         selectionKind: parsedSelection.kind,
         selectionTeam: newTeam,
         side,
@@ -679,7 +685,7 @@ function updatePick(db: DbOrTx, leg: LegRow, u: LegUpdate): LegRow {
     eventDate: leg.eventDate,
     participants: [leg.participantA, leg.participantB],
     eventLabel: leg.eventLabel,
-    player: leg.playerName,
+    player: u.player ?? leg.playerName,
     team: leg.selectionTeam,
     stat: leg.propType,
     line: u.line !== undefined ? u.line : leg.line,
@@ -690,7 +696,11 @@ function updatePick(db: DbOrTx, leg: LegRow, u: LegUpdate): LegRow {
   });
   const cols = pickColumns(parsed);
   return db.transaction((tx) => {
-    if (cols.line !== leg.line || cols.selectionKind !== leg.selectionKind)
+    if (
+      cols.line !== leg.line ||
+      cols.playerName !== leg.playerName ||
+      cols.selectionKind !== leg.selectionKind
+    )
       tx.delete(predictionSnapshots)
         .where(eq(predictionSnapshots.legId, leg.id))
         .run();
